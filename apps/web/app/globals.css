@@ -1,0 +1,425 @@
+@import "tailwindcss";
+@source "../../../packages/ui";
+@source "../../packages/ui";
+@source "../components";
+@source "../app";
+
+@plugin "tailwindcss-animate";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+
+  /* FlowForge Brand color tokens */
+  --color-brand-primary: var(--brand-primary);
+  --color-brand-on-primary: var(--brand-on-primary);
+  --color-brand-secondary: var(--brand-secondary);
+  --color-brand-on-secondary: var(--brand-on-secondary);
+  --color-brand-accent: var(--brand-accent);
+  --color-brand-on-accent: var(--brand-on-accent);
+  --color-brand-success: var(--brand-success);
+  --color-brand-on-success: var(--brand-on-success);
+  --color-brand-warning: var(--brand-warning);
+  --color-brand-on-warning: var(--brand-on-warning);
+  --color-brand-danger: var(--brand-danger);
+  --color-brand-on-danger: var(--brand-on-danger);
+  --color-brand-surface: var(--brand-surface);
+  --color-brand-surface-muted: var(--brand-surface-muted);
+  --color-brand-surface-highlight: var(--brand-surface-highlight);
+  --color-brand-background: var(--brand-background);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-brand-foreground-strong: var(--brand-foreground-strong);
+  --color-brand-muted: var(--brand-muted);
+  --color-brand-border: var(--brand-border);
+  --color-brand-border-subtle: var(--brand-border-subtle);
+  --color-brand-success-surface: var(--brand-success-surface);
+  --color-brand-success-foreground: var(--brand-success-foreground);
+  --color-brand-warning-surface: var(--brand-warning-surface);
+  --color-brand-warning-foreground: var(--brand-warning-foreground);
+  --color-brand-danger-surface: var(--brand-danger-surface);
+  --color-brand-danger-foreground: var(--brand-danger-foreground);
+  --color-brand-accent-surface: var(--brand-accent-surface);
+  --color-brand-accent-foreground: var(--brand-accent-foreground);
+
+  --radius-xs: 1px;
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+  --radius-xl: 4px;
+  --radius-2xl: 4px;
+  --radius-3xl: 4px;
+  --radius-4xl: 4px;
+}
+
+:root {
+  --background: #f4f6fb;
+  --foreground: #0e121b;
+
+  --card: #ffffff;
+  --card-foreground: #0e121b;
+
+  --popover: #ffffff;
+  --popover-foreground: #0e121b;
+
+  --primary: #0284c7;
+  --primary-foreground: #ffffff;
+
+  --secondary: #f4f6fb;
+  --secondary-foreground: #0e121b;
+
+  --muted: #f4f6fb;
+  --muted-foreground: #5a6578;
+
+  --accent: #e8ecf4;
+  --accent-foreground: #07090e;
+
+  --destructive: #ef4444;
+  --destructive-foreground: #ffffff;
+
+  --border: #dde3ed;
+  --input: #dde3ed;
+  --ring: #0284c7;
+
+  --radius: 3px;
+
+  /* FlowForge Brand tokens */
+  --brand-primary: #0284c7;
+  --brand-on-primary: #ffffff;
+  --brand-secondary: #5143b7;
+  --brand-on-secondary: #ffffff;
+  --brand-accent: #b314ba;
+  --brand-on-accent: #ffffff;
+  --brand-success: #10b981;
+  --brand-on-success: #ffffff;
+  --brand-warning: #f59e0b;
+  --brand-on-warning: #000000;
+  --brand-danger: #ef4444;
+  --brand-on-danger: #ffffff;
+  --brand-surface: #ffffff;
+  --brand-surface-muted: #f4f6fb;
+  --brand-surface-highlight: #e8ecf4;
+  --brand-background: #f4f6fb;
+  --brand-foreground: #0e121b;
+  --brand-foreground-strong: #07090e;
+  --brand-muted: #5a6578;
+  --brand-border: #dde3ed;
+  --brand-border-subtle: #ebf0f7;
+  --brand-success-surface: #ecfdf5;
+  --brand-success-foreground: #065f46;
+  --brand-warning-surface: #fffbeb;
+  --brand-warning-foreground: #92400e;
+  --brand-danger-surface: #fef2f2;
+  --brand-danger-foreground: #991b1b;
+  --brand-accent-surface: #fdf2f8;
+  --brand-accent-foreground: #86198f;
+
+  --chart-1: #0284c7;
+  --chart-2: #5143b7;
+  --chart-3: #b314ba;
+  --chart-4: #10b981;
+  --chart-5: #f59e0b;
+
+  --sidebar: #ffffff;
+  --sidebar-foreground: #0e121b;
+  --sidebar-primary: #0284c7;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f4f6fb;
+  --sidebar-accent-foreground: #0e121b;
+  --sidebar-border: #dde3ed;
+  --sidebar-ring: #0284c7;
+}
+
+.dark {
+  --background: #07090e;
+  --foreground: #e2e8f0;
+
+  --card: #0f131d;
+  --card-foreground: #e2e8f0;
+
+  --popover: #0f131d;
+  --popover-foreground: #e2e8f0;
+
+  --primary: #04c2f8;
+  --primary-foreground: #07090e;
+
+  --secondary: #161c2b;
+  --secondary-foreground: #e2e8f0;
+
+  --muted: #161c2b;
+  --muted-foreground: #94a3b8;
+
+  --accent: #161c2b;
+  --accent-foreground: #e2e8f0;
+
+  --destructive: #f87171;
+  --destructive-foreground: #07090e;
+
+  --border: #1e293b;
+  --input: #1e293b;
+  --ring: #04c2f8;
+
+  --radius: 3px;
+
+  /* FlowForge Brand tokens for Dark Mode */
+  --brand-primary: #04c2f8;
+  --brand-on-primary: #07090e;
+  --brand-secondary: #818cf8;
+  --brand-on-secondary: #ffffff;
+  --brand-accent: #e879f9;
+  --brand-on-accent: #ffffff;
+  --brand-success: #34d399;
+  --brand-on-success: #07090e;
+  --brand-warning: #fbbf24;
+  --brand-on-warning: #000000;
+  --brand-danger: #f87171;
+  --brand-on-danger: #07090e;
+  --brand-surface: #0f131d;
+  --brand-surface-muted: #161c2b;
+  --brand-surface-highlight: #222b40;
+  --brand-background: #07090e;
+  --brand-foreground: #e2e8f0;
+  --brand-foreground-strong: #f8fafc;
+  --brand-muted: #94a3b8;
+  --brand-border: #1e293b;
+  --brand-border-subtle: #131b2e;
+  --brand-success-surface: #064e3b;
+  --brand-success-foreground: #a7f3d0;
+  --brand-warning-surface: #78350f;
+  --brand-warning-foreground: #fde68a;
+  --brand-danger-surface: #7f1d1d;
+  --brand-danger-foreground: #fecaca;
+  --brand-accent-surface: #4a044e;
+  --brand-accent-foreground: #f0abfc;
+
+  --chart-1: #04c2f8;
+  --chart-2: #818cf8;
+  --chart-3: #e879f9;
+  --chart-4: #34d399;
+  --chart-5: #fbbf24;
+
+  --sidebar: #0f131d;
+  --sidebar-foreground: #e2e8f0;
+  --sidebar-primary: #04c2f8;
+  --sidebar-primary-foreground: #07090e;
+  --sidebar-accent: #161c2b;
+  --sidebar-accent-foreground: #e2e8f0;
+  --sidebar-border: #1e293b;
+  --sidebar-ring: #04c2f8;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html,
+  body {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-feature-settings: "rlig" 1, "calt" 1;
+    overflow-x: hidden;
+  }
+
+  /* Estilos de marca com maior especificidade para garantir prioridade */
+  .bg-brand-primary { background-color: var(--brand-primary) !important; }
+  .text-brand-primary { color: var(--brand-primary) !important; }
+  .text-brand-on-primary { color: var(--brand-on-primary) !important; }
+  .border-brand-primary { border-color: var(--brand-primary) !important; }
+
+  .bg-brand-secondary { background-color: var(--brand-secondary) !important; }
+  .text-brand-secondary { color: var(--brand-secondary) !important; }
+  .text-brand-on-secondary { color: var(--brand-on-secondary) !important; }
+  .border-brand-secondary { border-color: var(--brand-secondary) !important; }
+
+  .bg-brand-accent { background-color: var(--brand-accent) !important; }
+  .text-brand-accent { color: var(--brand-accent) !important; }
+  .text-brand-on-accent { color: var(--brand-on-accent) !important; }
+  .border-brand-accent { border-color: var(--brand-accent) !important; }
+
+  .bg-brand-success { background-color: var(--brand-success) !important; }
+  .text-brand-success { color: var(--brand-success) !important; }
+  .text-brand-on-success { color: var(--brand-on-success) !important; }
+  .border-brand-success { border-color: var(--brand-success) !important; }
+
+  .bg-brand-warning { background-color: var(--brand-warning) !important; }
+  .text-brand-warning { color: var(--brand-warning) !important; }
+  .text-brand-on-warning { color: var(--brand-on-warning) !important; }
+  .border-brand-warning { border-color: var(--brand-warning) !important; }
+
+  .bg-brand-danger { background-color: var(--brand-danger) !important; }
+  .text-brand-danger { color: var(--brand-danger) !important; }
+  .text-brand-on-danger { color: var(--brand-on-danger) !important; }
+  .border-brand-danger { border-color: var(--brand-danger) !important; }
+
+  .bg-brand-surface { background-color: var(--brand-surface) !important; }
+  .bg-brand-surface-muted { background-color: var(--brand-surface-muted) !important; }
+  .bg-brand-surface-highlight { background-color: var(--brand-surface-highlight) !important; }
+  .bg-brand-background { background-color: var(--brand-background) !important; }
+  .text-brand-foreground { color: var(--brand-foreground) !important; }
+  .text-brand-foreground-strong { color: var(--brand-foreground-strong) !important; }
+  .text-brand-muted { color: var(--brand-muted) !important; }
+  .border-brand-border { border-color: var(--brand-border) !important; }
+  .border-brand-border-subtle { border-color: var(--brand-border-subtle) !important; }
+
+  input,
+  select,
+  textarea {
+    background-color: var(--brand-surface) !important;
+    color: var(--brand-foreground) !important;
+    border-color: var(--brand-border) !important;
+  }
+
+  /* Adiciona cursor pointer a elementos interativos */
+  button,
+  [role="button"],
+  a,
+  input[type="checkbox"],
+  input[type="radio"],
+  label[for] {
+    cursor: pointer;
+  }
+}
+
+@theme inline {
+  --radius-xs: 1px;
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+  --radius-xl: 4px;
+  --radius-2xl: 4px;
+  --radius-3xl: 4px;
+  --radius-4xl: 4px;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+/* Gradients de Marca FlowForge */
+.bg-grad-brand {
+  background-image: linear-gradient(135deg, #0284c7 0%, #5143b7 50%, #b314ba 100%);
+}
+.dark .bg-grad-brand {
+  background-image: linear-gradient(135deg, #04c2f8 0%, #818cf8 50%, #e879f9 100%);
+}
+
+.bg-grad-cyan {
+  background-image: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+}
+.dark .bg-grad-cyan {
+  background-image: linear-gradient(135deg, #04c2f8 0%, #0284c7 100%);
+}
+
+.bg-grad-indigo {
+  background-image: linear-gradient(135deg, #5143b7 0%, #3730a3 100%);
+}
+.dark .bg-grad-indigo {
+  background-image: linear-gradient(135deg, #818cf8 0%, #5143b7 100%);
+}
+
+.bg-grad-magenta {
+  background-image: linear-gradient(135deg, #b314ba 0%, #86198f 100%);
+}
+.dark .bg-grad-magenta {
+  background-image: linear-gradient(135deg, #e879f9 0%, #b314ba 100%);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+}
+
+/* FlowForge Design System - Tabs Custom Rules */
+[role="tablist"][data-variant="segmented"] [role="tab"][data-state="active"],
+.tabs-segmented [role="tab"][data-state="active"],
+[role="tab"][data-variant="segmented"][data-state="active"] {
+  background-color: var(--brand-surface, #ffffff) !important;
+  color: var(--brand-foreground, #0e121b) !important;
+  font-weight: 600 !important;
+  border-color: var(--brand-border-subtle, #ebf0f7) !important;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
+}
+
+.dark [role="tablist"][data-variant="segmented"] [role="tab"][data-state="active"],
+.dark .tabs-segmented [role="tab"][data-state="active"],
+.dark [role="tab"][data-variant="segmented"][data-state="active"] {
+  background-color: var(--brand-surface-highlight, #222b40) !important;
+  color: var(--brand-foreground, #f8fafc) !important;
+  border-color: var(--brand-border, #1e293b) !important;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.4) !important;
+}
+
+[role="tablist"][data-variant="line"] [role="tab"][data-state="active"],
+.tabs-line [role="tab"][data-state="active"],
+[role="tab"][data-variant="line"][data-state="active"] {
+  border-bottom-color: var(--brand-primary, #0284c7) !important;
+  color: var(--brand-primary, #0284c7) !important;
+  font-weight: 600 !important;
+}
+
+.dark [role="tablist"][data-variant="line"] [role="tab"][data-state="active"],
+.dark .tabs-line [role="tab"][data-state="active"],
+.dark [role="tab"][data-variant="line"][data-state="active"] {
+  border-bottom-color: var(--brand-primary, #04c2f8) !important;
+  color: var(--brand-primary, #04c2f8) !important;
+}

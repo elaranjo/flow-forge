@@ -1,0 +1,73 @@
+// Enterprise Features Schema Extensions
+// Add these models to the main schema.prisma
+
+// 1. Audit Logs - Track all actions for compliance
+model AuditLog {
+  id          String   @id @default(cuid())
+  tenantId    String
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  
+  action      String   // CREATE, UPDATE, DELETE, VIEW, EXECUTE, etc.
+  entityType  String   // LEAD, DEAL, WORKFLOW, USER, etc.
+  entityId    String?
+  
+  metadata    Json?    // Additional context (old values, new values, etc.)
+  ipAddress   String?
+  userAgent   String?
+  
+  timestamp   DateTime @default(now())
+  
+  @@index([tenantId])
+  @@index([userId])
+  @@index([timestamp])
+  @@index([action])
+  @@index([entityType])
+  @@index([tenantId, timestamp])
+}
+
+// 2. Resource-level Permissions (Pipeline, Workflow, etc.)
+model ResourcePermission {
+  id           String    @id @default(cuid())
+  tenantId     String
+  tenant       Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  resourceType String    // PIPELINE, WORKFLOW, DASHBOARD, etc.
+  resourceId   String
+  
+  userId       String?
+  user         User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userGroupId  String?
+  userGroup    UserGroup? @relation(fields: [userGroupId], references: [id], onDelete: Cascade)
+  
+  permission   String    // VIEW, EDIT, DELETE, EXECUTE, MANAGE
+  
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  
+  @@index([tenantId])
+  @@index([resourceType, resourceId])
+  @@index([userId])
+  @@index([userGroupId])
+  @@unique([tenantId, resourceType, resourceId, userId, permission])
+}
+
+// 3. White-label Settings (extend Tenant model)
+// Add these fields to existing Tenant model:
+// primaryColor     String?
+// secondaryColor   String?
+// faviconUrl       String?
+// customCss        Text?
+// ssoEnabled       Boolean  @default(false)
+// ssoProvider      String?  // SAML, OKTA, AZURE_AD
+// ssoConfig        Json?
+// auditLogs        AuditLog[]
+// resourcePermissions ResourcePermission[]
+
+// 4. Custom Domain Verification (extend TenantDomain)
+// Add these fields to existing TenantDomain model:
+// verified            Boolean  @default(false)
+// verificationToken   String?
+// sslEnabled          Boolean  @default(false)
+// verifiedAt          DateTime?

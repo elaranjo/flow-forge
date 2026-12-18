@@ -1,0 +1,11 @@
+{$DOMAIN}, www.{$DOMAIN} {
+    # API routing - strips /backend prefix
+    handle_path /backend/* {
+        reverse_proxy api:3001
+    }
+
+    # Web routing - default catch-all
+    handle {
+        reverse_proxy web:3000
+    }
+}

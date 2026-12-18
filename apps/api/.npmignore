@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+.turbo/
+coverage/
+logs/
+node_modules/
+src/
+test/
+*.log
+*.pem
+*.key
+package-lock.json

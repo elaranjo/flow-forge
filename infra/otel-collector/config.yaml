@@ -1,0 +1,161 @@
+# OpenTelemetry Collector Configuration
+# Advanced setup for production environments
+
+receivers:
+  # OTLP receiver (from applications)
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+        cors:
+          allowed_origins:
+            - http://localhost:3000
+            - http://localhost:3007
+            - https://*.flowforge.com
+
+  # Zipkin receiver (legacy compatibility)
+  zipkin:
+    endpoint: 0.0.0.0:9411
+
+  # Jaeger receiver (legacy compatibility)
+  jaeger:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:14250
+      thrift_http:
+        endpoint: 0.0.0.0:14268
+
+processors:
+  # Batch processor (improves performance)
+  batch:
+    timeout: 10s
+    send_batch_size: 1024
+    send_batch_max_size: 2048
+
+  # Memory limiter (prevents OOM)
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 512
+    spike_limit_mib: 128
+
+  # Probabilistic sampler (reduce data volume in production)
+  probabilistic_sampler:
+    sampling_percentage: 10.0 # Sample 10% of traces
+
+  # Tail sampling (keep interesting traces)
+  tail_sampling:
+    decision_wait: 10s
+    num_traces: 100
+    expected_new_traces_per_sec: 10
+    policies:
+      # Always sample errors
+      - name: errors-policy
+        type: status_code
+        status_code:
+          status_codes:
+            - ERROR
+
+      # Always sample slow requests
+      - name: latency-policy
+        type: latency
+        latency:
+          threshold_ms: 1000
+
+      # Sample 10% of normal traffic
+      - name: probabilistic-policy
+        type: probabilistic
+        probabilistic:
+          sampling_percentage: 10
+
+  # Attributes processor (add/remove attributes)
+  attributes:
+    actions:
+      - key: environment
+        value: development
+        action: upsert
+      - key: cluster
+        value: local
+        action: upsert
+
+  # Resource processor (add resource attributes)
+  resource:
+    attributes:
+      - key: service.namespace
+        value: flowforge
+        action: upsert
+
+  # Span processor (modify span names, attributes)
+  span:
+    name:
+      from_attributes: ["http.method", "http.route"]
+      separator: " "
+
+exporters:
+  # Jaeger exporter
+  otlp/jaeger:
+    endpoint: jaeger:4317
+    tls:
+      insecure: true
+
+  # Tempo exporter
+  otlp/tempo:
+    endpoint: tempo:4317
+    tls:
+      insecure: true
+
+  # Debug exporter (console logging)
+  logging:
+    loglevel: info
+    sampling_initial: 5
+    sampling_thereafter: 200
+
+  # Prometheus metrics exporter (for collector metrics)
+  prometheus:
+    endpoint: 0.0.0.0:8888
+
+extensions:
+  # Health check
+  health_check:
+    endpoint: 0.0.0.0:13133
+
+  # Performance profiler
+  pprof:
+    endpoint: 0.0.0.0:1777
+
+  # zpages (debugging)
+  zpages:
+    endpoint: 0.0.0.0:55679
+
+service:
+  extensions: [health_check, pprof, zpages]
+
+  pipelines:
+    # Traces pipeline
+    traces:
+      receivers: [otlp, zipkin, jaeger]
+      processors:
+        - memory_limiter
+        - batch
+        - attributes
+        - resource
+        # Uncomment for production sampling
+        # - probabilistic_sampler
+        # - tail_sampling
+      exporters:
+        - otlp/jaeger
+        - logging
+
+    # Metrics pipeline (for collector self-monitoring)
+    metrics:
+      receivers: []
+      processors: [batch]
+      exporters: [prometheus]
+
+  telemetry:
+    logs:
+      level: info
+    metrics:
+      level: detailed
+      address: 0.0.0.0:8888

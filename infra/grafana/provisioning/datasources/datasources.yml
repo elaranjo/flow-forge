@@ -1,0 +1,84 @@
+# Grafana Data Sources Configuration
+# Auto-provisioned when Grafana starts
+
+apiVersion: 1
+
+datasources:
+  # ──────────────────────────────────────────────────────────────────
+  # Prometheus - Business & System Metrics
+  # ──────────────────────────────────────────────────────────────────
+  - name: Prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: true
+    jsonData:
+      timeInterval: '15s'
+      httpMethod: POST
+      # Enable Exemplars (link metrics to traces)
+      exemplarTraceIdDestinations:
+        - name: traceId
+          datasourceUid: jaeger
+
+  # ──────────────────────────────────────────────────────────────────
+  # Jaeger - Distributed Tracing
+  # ──────────────────────────────────────────────────────────────────
+  - name: Jaeger
+    type: jaeger
+    access: proxy
+    url: http://jaeger:16686
+    uid: jaeger
+    editable: true
+    jsonData:
+      # Trace to logs correlation
+      tracesToLogsV2:
+        datasourceUid: 'loki'
+        spanStartTimeShift: '-1h'
+        spanEndTimeShift: '1h'
+        tags: ['traceId']
+
+  # ──────────────────────────────────────────────────────────────────
+  # Tempo - Production Tracing (when using tempo profile)
+  # ──────────────────────────────────────────────────────────────────
+  - name: Tempo
+    type: tempo
+    access: proxy
+    url: http://tempo:3200
+    uid: tempo
+    editable: true
+    jsonData:
+      httpMethod: GET
+      tracesToLogsV2:
+        datasourceUid: 'loki'
+        spanStartTimeShift: '-1h'
+        spanEndTimeShift: '1h'
+        tags: ['traceId']
+      # Search settings
+      search:
+        hide: false
+      # Service graph
+      serviceMap:
+        datasourceUid: 'prometheus'
+      # Node graph
+      nodeGraph:
+        enabled: true
+
+  # ──────────────────────────────────────────────────────────────────
+  # Loki - Logs (Optional - when log aggregation is set up)
+  # ──────────────────────────────────────────────────────────────────
+  # Uncomment when you set up Loki for log aggregation
+  # - name: Loki
+  #   type: loki
+  #   access: proxy
+  #   url: http://loki:3100
+  #   uid: loki
+  #   editable: true
+  #   jsonData:
+  #     maxLines: 1000
+  #     # Derived fields for trace correlation
+  #     derivedFields:
+  #       - datasourceUid: jaeger
+  #         matcherRegex: "traceId=(\\w+)"
+  #         name: TraceID
+  #         url: '$${__value.raw}'

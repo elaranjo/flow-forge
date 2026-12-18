@@ -1,0 +1,70 @@
+services:
+  caddy:
+    image: caddy:latest
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile
+      - caddy_data:/data
+      - caddy_config:/config
+    environment:
+      - DOMAIN=${DOMAIN}
+    networks:
+      - flowforge-network
+
+  redis:
+    image: redis:alpine
+    restart: unless-stopped
+    networks:
+      - flowforge-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    image: ghcr.io/${IMAGE_PREFIX}/flowforge-api:latest
+    restart: unless-stopped
+    env_file: .env
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - flowforge-network
+    environment:
+      - MESSAGE_BROKER=redis
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+
+  web:
+    image: ghcr.io/${IMAGE_PREFIX}/flowforge-web:latest
+    restart: unless-stopped
+    env_file: .env
+    depends_on:
+      - api
+    networks:
+      - flowforge-network
+    environment:
+      - PORT=3000
+
+
+  worker:
+    image: ghcr.io/${IMAGE_PREFIX}/flowforge-worker:latest
+    restart: unless-stopped
+    env_file: .env
+    networks:
+      - flowforge-network
+    depends_on:
+      redis:
+        condition: service_healthy
+
+networks:
+  flowforge-network:
+    driver: bridge
+
+volumes:
+  caddy_data:
+  caddy_config:

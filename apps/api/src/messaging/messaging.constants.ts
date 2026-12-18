@@ -1,0 +1,2 @@
+export const MESSAGE_BROKER = 'MESSAGE_BROKER';
+export const EVENT_BUS_BROKER = 'EVENT_BUS_BROKER';

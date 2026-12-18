@@ -1,0 +1,153 @@
+# Kubernetes Health Probes Configuration
+#
+# Example deployment configuration using the health check endpoints
+# for liveness and readiness probes.
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: flowforge-api
+  labels:
+    app: flowforge-api
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: flowforge-api
+  template:
+    metadata:
+      labels:
+        app: flowforge-api
+    spec:
+      containers:
+        - name: api
+          image: flowforge/api:latest
+          ports:
+            - containerPort: 3006
+              name: http
+          env:
+            - name: NODE_ENV
+              value: "production"
+            - name: PORT
+              value: "3006"
+
+          # ────────────────────────────────────────────────────────────
+          # LIVENESS PROBE
+          # ────────────────────────────────────────────────────────────
+          # Checks if the application process is alive.
+          # If this fails, Kubernetes will restart the container.
+          #
+          # Use case: Detect deadlocks, infinite loops, or crashes
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: 3006
+              scheme: HTTP
+            # Wait 30s after container starts before checking
+            initialDelaySeconds: 30
+            # Check every 10 seconds
+            periodSeconds: 10
+            # Wait up to 5 seconds for response
+            timeoutSeconds: 5
+            # Mark as failed after 3 consecutive failures
+            failureThreshold: 3
+            # Mark as healthy after 1 success (after being unhealthy)
+            successThreshold: 1
+
+          # ────────────────────────────────────────────────────────────
+          # READINESS PROBE
+          # ────────────────────────────────────────────────────────────
+          # Checks if the application is ready to serve traffic.
+          # If this fails, Kubernetes will stop sending traffic to this pod
+          # but won't restart it.
+          #
+          # Use case: Database unavailable, migrations running, warmup period
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: 3006
+              scheme: HTTP
+            # Wait 10s after container starts before checking
+            initialDelaySeconds: 10
+            # Check every 5 seconds
+            periodSeconds: 5
+            # Wait up to 3 seconds for response
+            timeoutSeconds: 3
+            # Mark as failed after 3 consecutive failures
+            failureThreshold: 3
+            # Mark as ready after 1 success
+            successThreshold: 1
+
+          # ────────────────────────────────────────────────────────────
+          # STARTUP PROBE (Optional)
+          # ────────────────────────────────────────────────────────────
+          # Protects slow-starting containers from being killed by liveness probe.
+          # Once startup probe succeeds, liveness probe takes over.
+          #
+          # Use case: App needs time to load large datasets or warm up caches
+          startupProbe:
+            httpGet:
+              path: /health/live
+              port: 3006
+              scheme: HTTP
+            # Wait 0s (start immediately)
+            initialDelaySeconds: 0
+            # Check every 3 seconds
+            periodSeconds: 3
+            # Wait up to 5 seconds for response
+            timeoutSeconds: 5
+            # Allow up to 60 failures (3s * 60 = 3 minutes max startup time)
+            failureThreshold: 60
+            # Mark as started after 1 success
+            successThreshold: 1
+
+          resources:
+            requests:
+              memory: "512Mi"
+              cpu: "250m"
+            limits:
+              memory: "1Gi"
+              cpu: "500m"
+
+---
+# Service definition
+apiVersion: v1
+kind: Service
+metadata:
+  name: flowforge-api
+spec:
+  selector:
+    app: flowforge-api
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 3006
+  type: LoadBalancer
+
+---
+# HorizontalPodAutoscaler (HPA)
+# Scales based on CPU and memory usage
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: flowforge-api-hpa
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: flowforge-api
+  minReplicas: 3
+  maxReplicas: 10
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: 80

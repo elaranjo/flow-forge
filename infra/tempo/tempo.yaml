@@ -1,0 +1,58 @@
+server:
+  http_listen_port: 3200
+
+distributor:
+  receivers:
+    # OTLP gRPC receiver
+    otlp:
+      protocols:
+        grpc:
+          endpoint: 0.0.0.0:4317
+        http:
+          endpoint: 0.0.0.0:4318
+
+    # Zipkin receiver (compatibility)
+    zipkin:
+      endpoint: 0.0.0.0:9411
+
+ingester:
+  max_block_duration: 5m
+
+compactor:
+  compaction:
+    block_retention: 48h # Retention period for traces
+
+storage:
+  trace:
+    backend: local
+    local:
+      path: /tmp/tempo/traces
+    wal:
+      path: /tmp/tempo/wal
+    pool:
+      max_workers: 100
+      queue_depth: 10000
+
+# Metrics generator (optional)
+metrics_generator:
+  registry:
+    external_labels:
+      source: tempo
+      cluster: dev
+  storage:
+    path: /tmp/tempo/generator/wal
+    remote_write:
+      - url: http://prometheus:9090/api/v1/write
+        send_exemplars: true
+
+overrides:
+  defaults:
+    # Max traces per user per second (rate limiting)
+    ingestion_rate_limit_bytes: 5000000
+    ingestion_burst_size_bytes: 10000000
+
+    # Max trace size
+    max_bytes_per_trace: 50000000
+
+    # Max search duration
+    max_search_duration: 168h # 7 days

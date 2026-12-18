@@ -1,0 +1,481 @@
+# Prometheus Alert Rules for FlowForge Agent System
+# These alerts monitor critical aspects of the application
+
+groups:
+  # ──────────────────────────────────────────────────────────────────
+  # Agent System Alerts
+  # ──────────────────────────────────────────────────────────────────
+  - name: agent_system
+    interval: 30s
+    rules:
+      # High Error Rate in Workflow Executions
+      - alert: HighWorkflowErrorRate
+        expr: |
+          (
+            sum(rate(flowforge_api_workflow_executions_total{status="error"}[5m]))
+            /
+            sum(rate(flowforge_api_workflow_executions_total[5m]))
+          ) * 100 > 5
+        for: 5m
+        labels:
+          severity: critical
+          component: workflow
+          team: backend
+        annotations:
+          summary: "High error rate in workflow executions"
+          description: "{{ $value | humanizePercentage }} of workflow executions are failing (threshold: 5%)"
+          runbook_url: "https://github.com/elaranjo/flowforge/blob/main/docs/runbooks/gcp/staging-critical-alerts.md#highworkflowerrorrate"
+
+      # Slow Workflow Execution
+      - alert: SlowWorkflowExecution
+        expr: |
+          histogram_quantile(0.95,
+            sum(rate(flowforge_api_workflow_execution_duration_seconds_bucket[5m])) by (le)
+          ) > 30
+        for: 10m
+        labels:
+          severity: warning
+          component: workflow
+          team: backend
+        annotations:
+          summary: "Slow workflow execution detected"
+          description: "P95 workflow execution duration is {{ $value }}s (threshold: 30s)"
+          runbook_url: "https://github.com/elaranjo/flowforge/blob/main/docs/runbooks/gcp/staging-critical-alerts.md#alertas-warning-de-desempenho-quota-e-atividade"
+
+      # High Agent Error Rate
+      - alert: HighAgentErrorRate
+        expr: |
+          (
+            sum(rate(flowforge_api_agent_messages_total{status="error"}[5m]))
+            /
+            sum(rate(flowforge_api_agent_messages_total[5m]))
+          ) * 100 > 10
+        for: 5m
+        labels:
+          severity: critical
+          component: agent
+          team: ai
+        annotations:
+          summary: "High error rate in agent message processing"
+          description: "{{ $value | humanizePercentage }} of agent messages are failing (threshold: 10%)"
+          runbook_url: "https://github.com/elaranjo/flowforge/blob/main/docs/runbooks/gcp/staging-critical-alerts.md#highagenterrorrate-e-llmapierrors"
+
+      # Agent Response Time Too High
+      - alert: SlowAgentResponse
+        expr: |
+          histogram_quantile(0.95,
+            sum(rate(flowforge_api_agent_message_duration_seconds_bucket[5m])) by (le)
+          ) > 10
+        for: 10m
+        labels:
+          severity: warning
+          component: agent
+          team: ai
+        annotations:
+          summary: "Slow agent responses detected"
+          description: "P95 agent response time is {{ $value }}s (threshold: 10s)"
+          runbook_url: "https://github.com/elaranjo/flowforge/blob/main/docs/runbooks/gcp/staging-critical-alerts.md#alertas-warning-de-desempenho-quota-e-atividade"
+
+  # ──────────────────────────────────────────────────────────────────
+  # LLM & Cost Alerts
+  # ──────────────────────────────────────────────────────────────────
+  - name: llm_system
+    interval: 30s
+    rules:
+      # LLM API High Latency
+      - alert: LLMHighLatency
+        expr: |
+          histogram_quantile(0.95,
+            sum(rate(flowforge_api_llm_api_duration_seconds_bucket[5m])) by (le, provider)
+          ) > 5
+        for: 10m
+        labels:
+          severity: warning
+          component: llm
+          team: ai
+        annotations:
+          summary: "High LLM API latency detected"
+          description: "P95 latency for {{ $labels.provider }} is {{ $value }}s (threshold: 5s)"
+          runbook_url: "https://github.com/elaranjo/flowforge/blob/main/docs/runbooks/gcp/staging-critical-alerts.md#alertas-warning-de-desempenho-quota-e-atividade"
+
+      # LLM API Error Rate
+      - alert: LLMAPIErrors
+        expr: |
+          (
+            sum(rate(flowforge_api_llm_api_duration_seconds_count{status=~"error|timeout"}[5m])) by (provider)
+            /
+            sum(rate(flowforge_api_llm_api_duration_seconds_count[5m])) by (provider)
+          ) * 100 > 5
+        for: 5m
+        labels:
+          severity: critical
+          component: llm
+          team: ai
+        annotations:
+          summary: "High LLM API error rate"
+          description: "{{ $value | humanizePercentage }} of {{ $labels.provider }} calls are failing"
+          runbook_url: "https://github.com/elaranjo/flowforge/blob/main/docs/runbooks/gcp/staging-critical-alerts.md#highagenterrorrate-e-llmapierrors"
+
+      # Excessive Token Usage
+      - alert: HighTokenUsage
+        expr: |
+          sum(rate(flowforge_api_llm_tokens_total[1h])) by (provider, model) * 3600 > 1000000
+        for: 15m
+        labels:
+          severity: warning
+          component: llm
+          team: finance
+        annotations:
+          summary: "Excessive LLM token usage"
+          description: "{{ $labels.provider }}/{{ $labels.model }} is using {{ $value | humanize }} tokens/hour (threshold: 1M/hour)"
+          runbook_url: "https://github.com/elaranjo/flowforge/blob/main/docs/runbooks/gcp/staging-critical-alerts.md#alertas-warning-de-desempenho-quota-e-atividade"
+
+  # ──────────────────────────────────────────────────────────────────
+  # HTTP & API Alerts
+  # ──────────────────────────────────────────────────────────────────
+  - name: http_api
+    interval: 30s
+    rules:
+      # High HTTP 5xx Error Rate
+      - alert: HighHTTPErrorRate
+        expr: |
+          (
+            sum(rate(flowforge_api_http_requests_total{status_code=~"5.."}[5m]))
+            /
+            sum(rate(flowforge_api_http_requests_total[5m]))
+          ) * 100 > 1
+        for: 5m
+        labels:
+          severity: critical
+          component: api
+          team: backend
+        annotations:
+          summary: "High HTTP 5xx error rate"
+          description: "{{ $value | humanizePercentage }} of HTTP requests are returning 5xx errors (threshold: 1%)"
+          runbook_url: "https://github.com/elaranjo/flowforge/blob/main/docs/runbooks/gcp/staging-critical-alerts.md#flowforgeapidown-e-highhttperrorrate"
+
+      # High HTTP 4xx Error Rate
+      - alert: HighHTTPClientErrors
+        expr: |
+          (
+            sum(rate(flowforge_api_http_requests_total{status_code=~"4.."}[5m]))
+            /
+            sum(rate(flowforge_api_http_requests_total[5m]))
+          ) * 100 > 10
+        for: 10m
+        labels:
+          severity: warning
+          component: api
+          team: backend
+        annotations:
+          summary: "High HTTP 4xx client error rate"
+          description: "{{ $value | humanizePercentage }} of HTTP requests are returning 4xx errors (threshold: 10%)"
+          runbook_url: "https://github.com/elaranjo/flowforge/blob/main/docs/runbooks/gcp/staging-critical-alerts.md#alertas-warning-de-desempenho-quota-e-atividade"
+
+      # Slow HTTP Response Time
+      - alert: SlowHTTPResponse
+        expr: |
+          histogram_quantile(0.95,
+            sum(rate(flowforge_api_http_request_duration_seconds_bucket[5m])) by (le)
+          ) > 3
+        for: 10m
+        labels:
+          severity: warning
+          component: api
+          team: backend
+        annotations:
+          summary: "Slow HTTP response time"
+          description: "P95 HTTP response time is {{ $value }}s (threshold: 3s)"
+          runbook_url: "https://github.com/elaranjo/flowforge/blob/main/docs/runbooks/gcp/staging-critical-alerts.md#alertas-warning-de-desempenho-quota-e-atividade"
+
+  # ──────────────────────────────────────────────────────────────────
+  # Tool Execution Alerts
+  # ──────────────────────────────────────────────────────────────────
+  - name: tools
+    interval: 30s
+    rules:
+      # Tool Execution Errors
+      - alert: HighToolErrorRate
+        expr: |
+          (
+            sum(rate(flowforge_api_tool_executions_total{status=~"error|timeout"}[5m])) by (tool_name)
+            /
+            sum(rate(flowforge_api_tool_executions_total[5m])) by (tool_name)
+          ) * 100 > 10
+        for: 5m
+        labels:
+          severity: warning
+          component: tools
+          team: backend
+        annotations:
+          summary: "High error rate for tool {{ $labels.tool_name }}"
+          description: "{{ $value | humanizePercentage }} of {{ $labels.tool_name }} executions are failing"
+          runbook_url: "https://github.com/elaranjo/flowforge/blob/main/docs/runbooks/gcp/staging-critical-alerts.md#alertas-warning-de-desempenho-quota-e-atividade"
+
+      # Slow Tool Execution
+      - alert: SlowToolExecution
+        expr: |
+          histogram_quantile(0.95,
+            sum(rate(flowforge_api_tool_execution_duration_seconds_bucket[5m])) by (le, tool_name)
+          ) > 5
+        for: 10m
+        labels:
+          severity: warning
+          component: tools
+          team: backend
+        annotations:
+          summary: "Slow execution for tool {{ $labels.tool_name }}"
+          description: "P95 execution time for {{ $labels.tool_name }} is {{ $value }}s (threshold: 5s)"
+          runbook_url: "https://github.com/elaranjo/flowforge/blob/main/docs/runbooks/gcp/staging-critical-alerts.md#alertas-warning-de-desempenho-quota-e-atividade"
+
+  # ──────────────────────────────────────────────────────────────────
+  # Database Alerts
+  # ──────────────────────────────────────────────────────────────────
+  - name: database
+    interval: 30s
+    rules:
+      # Slow Database Queries
+      - alert: SlowDatabaseQueries
+        expr: |
+          histogram_quantile(0.95,
+            sum(rate(flowforge_api_database_query_duration_seconds_bucket[5m])) by (le)
+          ) > 1
+        for: 10m
+        labels:
+          severity: warning
+          component: database
+          team: backend
+        annotations:
+          summary: "Slow database queries detected"
+          description: "P95 database query duration is {{ $value }}s (threshold: 1s)"
+          runbook_url: "https://github.com/elaranjo/flowforge/blob/main/docs/runbooks/gcp/staging-critical-alerts.md#alertas-warning-de-desempenho-quota-e-atividade"
+
+      # High Database Error Rate
+      - alert: DatabaseErrors
+        expr: |
+          (
+            sum(rate(flowforge_api_database_queries_total{status="error"}[5m]))
+            /
+            sum(rate(flowforge_api_database_queries_total[5m]))
+          ) * 100 > 1
+        for: 5m
+        labels:
+          severity: critical
+          component: database
+          team: backend
+        annotations:
+          summary: "High database error rate"
+          description: "{{ $value | humanizePercentage }} of database queries are failing"
+          runbook_url: "https://github.com/elaranjo/flowforge/blob/main/docs/runbooks/gcp/staging-critical-alerts.md#databaseerrors"
+
+  # ──────────────────────────────────────────────────────────────────
+  # System Health Alerts
+  # ──────────────────────────────────────────────────────────────────
+  - name: system_health
+    interval: 30s
+    rules:
+      # API Instance Down
+      - alert: FlowForgeAPIDown
+        expr: up{job="flowforge-api-otel"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          component: api
+          team: sre
+        annotations:
+          summary: "FlowForge API is down"
+          description: "FlowForge API (OpenTelemetry metrics) has been down for more than 1 minute"
+          runbook_url: "https://github.com/elaranjo/flowforge/blob/main/docs/runbooks/gcp/staging-critical-alerts.md#flowforgeapidown-e-highhttperrorrate"
+
+      - alert: FlowForgeWebDown
+        expr: up{job="flowforge-web"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          component: web
+          team: sre
+        annotations:
+          summary: "FlowForge Web metrics target is unavailable"
+          description: "Prometheus cannot scrape the Web process uptime endpoint."
+          runbook_url: "https://github.com/elaranjo/flowforge/blob/main/docs/runbooks/gcp/staging-critical-alerts.md#flowforgewebdown"
+
+      # Prometheus Scrape Failures
+      - alert: PrometheusScrapeFailures
+        expr: up{job!~"flowforge-temporal-(worker|server)"} == 0
+        for: 5m
+        labels:
+          severity: warning
+          component: monitoring
+          team: sre
+        annotations:
+          summary: "Prometheus scrape failures for {{ $labels.job }}"
+          description: "Prometheus cannot scrape {{ $labels.job }} target"
+          runbook_url: "https://github.com/elaranjo/flowforge/blob/main/docs/runbooks/gcp/staging-critical-alerts.md#alertas-warning-de-desempenho-quota-e-atividade"
+
+      # Worker process can be unhealthy while its scheduled VM is online.
+      # VM downtime requires a schedule-aware expected-window signal and is
+      # intentionally not inferred from a failed scrape.
+      - alert: FlowForgeTemporalWorkerNotReady
+        expr: flowforge_temporal_worker_ready == 0
+        for: 2m
+        labels:
+          severity: critical
+          component: workflow
+          team: sre
+        annotations:
+          summary: "Temporal worker is not ready"
+          description: "The Temporal worker metrics endpoint is reachable, but the worker is not running."
+          runbook_url: "https://github.com/elaranjo/flowforge/blob/main/docs/runbooks/gcp/staging-critical-alerts.md#flowforgetemporalworkernotready"
+
+      - alert: TemporalOutboxDispatchErrors
+        expr: increase(flowforge_temporal_worker_outbox_dispatch_total{result="error"}[5m]) > 0
+        for: 1m
+        labels:
+          severity: critical
+          component: workflow
+          team: backend
+        annotations:
+          summary: "Temporal outbox dispatch failed"
+          description: "The worker reported at least one outbox dispatch error in the last 5 minutes. Inspect aggregate outbox state and worker logs; no command or tenant identifiers are included."
+          runbook_url: "https://github.com/elaranjo/flowforge/blob/main/docs/runbooks/gcp/staging-critical-alerts.md#temporaloutboxdispatcherrors"
+
+      - alert: BullMQQueueMonitoringUnavailable
+        expr: sum(flowforge_api_bullmq_queue_scrape_success) < 2 or absent(flowforge_api_bullmq_queue_scrape_success) or max(flowforge_api_bullmq_queue_snapshot_age_seconds) > 45
+        for: 2m
+        labels:
+          severity: critical
+          component: queue
+          team: backend
+        annotations:
+          summary: "BullMQ queue state cannot be read"
+          description: "At least one queue query failed, the refresh is stale, or queue metrics are missing; Redis is part of the BullMQ connection path."
+          runbook_url: "https://github.com/elaranjo/flowforge/blob/main/docs/runbooks/gcp/staging-critical-alerts.md#bullmqqueuemonitoringunavailable"
+
+      - alert: BullMQFailedJobsPresent
+        expr: sum(flowforge_api_bullmq_queue_jobs{state="failed"}) > 0
+        for: 5m
+        labels:
+          severity: warning
+          component: queue
+          team: backend
+        annotations:
+          summary: "BullMQ has terminally failed jobs"
+          description: "One or more jobs remain in a failed queue state; inspect aggregate queue state and retry policy."
+          runbook_url: "https://github.com/elaranjo/flowforge/blob/main/docs/runbooks/gcp/staging-critical-alerts.md#bullmqfailedjobspresent"
+
+      - alert: MessageRetentionJobFailed
+        expr: increase(flowforge_api_message_retention_failures_total[15m]) > 0
+        labels:
+          severity: critical
+          component: privacy
+          team: backend
+        annotations:
+          summary: "Message retention job failed"
+          description: "A message retention run failed and rolled back; inspect the privacy retention runbook. No tenant or message identifiers are included."
+          runbook_url: "https://github.com/elaranjo/flowforge/blob/main/docs/runbooks/gcp/staging-critical-alerts.md#messageretentionjobfailed"
+
+      - alert: WorkflowLogRetentionJobFailed
+        expr: increase(flowforge_api_workflow_log_retention_failures_total[15m]) > 0
+        labels:
+          severity: critical
+          component: privacy
+          team: backend
+        annotations:
+          summary: "Workflow log retention job failed"
+          description: "A workflow log retention run failed and rolled back; inspect the privacy retention runbook. No tenant or workflow identifiers are included."
+          runbook_url: "https://github.com/elaranjo/flowforge/blob/main/docs/runbooks/gcp/staging-critical-alerts.md#workflowlogretentionjobfailed"
+
+      - alert: ForecastSnapshotRetentionJobFailed
+        expr: increase(flowforge_api_forecast_snapshot_retention_failures_total[15m]) > 0
+        labels:
+          severity: critical
+          component: privacy
+          team: backend
+        annotations:
+          summary: "Forecast snapshot retention job failed"
+          description: "A forecast snapshot retention run failed and rolled back; inspect the privacy retention runbook. No tenant or snapshot identifiers are included."
+          runbook_url: "https://github.com/elaranjo/flowforge/blob/main/docs/runbooks/gcp/staging-critical-alerts.md#forecastsnapshotretentionjobfailed"
+
+      - alert: AuditLogRetentionJobFailed
+        expr: increase(flowforge_api_audit_log_retention_failures_total[15m]) > 0
+        labels:
+          severity: critical
+          component: privacy
+          team: backend
+        annotations:
+          summary: "Audit log retention job failed"
+          description: "An audit log retention run failed and rolled back; inspect the privacy retention runbook. No tenant or audit event identifiers are included."
+          runbook_url: "https://github.com/elaranjo/flowforge/blob/main/docs/runbooks/gcp/staging-critical-alerts.md#auditlogretentionjobfailed"
+
+      - alert: SupportNotificationDeliveryTerminalFailure
+        expr: increase(flowforge_api_support_notification_terminal_failures_total[15m]) > 0
+        labels:
+          severity: critical
+          component: support
+          team: backend
+        annotations:
+          summary: "A support notification is blocked or exhausted its retries"
+          description: "A support notification needs operator attention. Inspect the internal queue by status; this alert contains no case, requester, or message identifiers."
+          runbook_url: "https://github.com/elaranjo/flowforge/blob/main/docs/runbooks/gcp/staging-critical-alerts.md#supportnotificationdeliveryterminalfailure"
+
+      # Webhook Processing Errors
+      - alert: WebhookProcessingErrors
+        expr: |
+          (
+            sum(rate(flowforge_api_webhook_http_requests_total{status_class=~"4xx|5xx"}[5m])) by (source)
+            /
+            sum(rate(flowforge_api_webhook_http_requests_total[5m])) by (source)
+          ) * 100 > 5
+        for: 5m
+        labels:
+          severity: warning
+          component: integrations
+          team: backend
+        annotations:
+          summary: "High error rate for {{ $labels.source }} webhooks"
+          description: "{{ $value | humanizePercentage }} of {{ $labels.source }} webhook HTTP requests return 4xx/5xx; successful HTTP responses do not prove downstream business processing."
+          runbook_url: "https://github.com/elaranjo/flowforge/blob/main/docs/runbooks/gcp/staging-critical-alerts.md#webhookprocessingerrors-erro-http-de-entrega"
+
+  # ──────────────────────────────────────────────────────────────────
+  # Business Metrics Alerts
+  # ──────────────────────────────────────────────────────────────────
+  - name: business_metrics
+    interval: 1m
+    rules:
+      - alert: StripeWebhookProcessingFailed
+        expr: increase(flowforge_api_webhook_events_total{source="stripe",status="error"}[15m]) > 0
+        labels:
+          severity: warning
+          component: integrations
+          team: backend
+        annotations:
+          summary: "Stripe webhook processing failed"
+          description: "At least one verified Stripe event failed during claim or projection in the last 15 minutes. Inspect the durable billing event ledger; metric labels contain no event, tenant, or customer identifiers."
+          runbook_url: "https://github.com/elaranjo/flowforge/blob/main/docs/runbooks/gcp/staging-critical-alerts.md#stripewebhookprocessingfailed"
+
+      # No Workflows Running (potential issue)
+      - alert: NoWorkflowActivity
+        expr: |
+          sum(rate(flowforge_api_workflow_executions_total[10m])) == 0
+        for: 30m
+        labels:
+          severity: warning
+          component: workflow
+          team: product
+        annotations:
+          summary: "No workflow activity detected"
+          description: "No workflows have been executed in the last 30 minutes"
+          runbook_url: "https://github.com/elaranjo/flowforge/blob/main/docs/runbooks/gcp/staging-critical-alerts.md#alertas-warning-de-desempenho-quota-e-atividade"
+
+      # Excessive Active Workflows (potential memory leak)
+      - alert: TooManyActiveWorkflows
+        expr: sum(flowforge_api_active_workflow_executions) > 100
+        for: 10m
+        labels:
+          severity: warning
+          component: workflow
+          team: backend
+        annotations:
+          summary: "Too many active workflows"
+          description: "{{ $value }} active workflows detected (threshold: 100). Possible memory leak."
+          runbook_url: "https://github.com/elaranjo/flowforge/blob/main/docs/runbooks/gcp/staging-critical-alerts.md#alertas-warning-de-desempenho-quota-e-atividade"

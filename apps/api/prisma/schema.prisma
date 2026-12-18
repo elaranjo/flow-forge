@@ -1,0 +1,3391 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+model ServiceAvailabilityWindow {
+  id            String   @id @default(cuid())
+  serviceId     String
+  service       Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  dayOfWeek     Int      // 0 (domingo) - 6 (sábado)
+  startMinutes  Int      // minutos a partir da meia-noite
+  endMinutes    Int
+  active        Boolean  @default(true)
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([serviceId, dayOfWeek])
+}
+
+model ServiceAvailabilityOverride {
+  id        String   @id @default(cuid())
+  serviceId String
+  service   Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  date      DateTime @db.Date
+  isBlocked Boolean  @default(false)
+  timeSlots Json?    // [{ startTime: "HH:MM", endTime: "HH:MM" }]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([serviceId, date])
+  @@index([serviceId])
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  ROOT
+  ADMIN
+  MANAGER
+  MEMBER
+  VIEWER
+}
+
+enum LeadStatus {
+  NEW
+  IN_PROGRESS
+  CONVERTED
+  ARCHIVED
+  REJECTED
+}
+
+enum LeadImportBatchStatus {
+  PREVIEW_READY
+  CONFIRMED
+  PROCESSING
+  COMPLETED
+  FAILED
+  EXPIRED
+}
+
+enum LeadImportRowStatus {
+  READY
+  INVALID
+  APPLIED
+  FAILED
+}
+
+enum LeadImportDecision {
+  CREATE
+  IGNORE
+  UPDATE
+  MERGE
+}
+
+enum DealImportDecision {
+  CREATE
+  IGNORE
+  UPDATE
+}
+
+enum DealImportRowStatus {
+  READY
+  INVALID
+  PROCESSING
+  APPLIED
+  FAILED
+}
+
+enum DealCloseDateProvenance {
+  NATIVE
+  IMPORTED_VERIFIED
+  IMPORTED_UNVERIFIED
+}
+
+enum DealStatus {
+  QUALIFIED
+  PROPOSAL
+  NEGOTIATION
+  WON
+  LOST
+}
+
+enum DealForecastCategory {
+  PIPELINE
+  BEST_CASE
+  COMMIT
+}
+
+enum RevenueTargetScope {
+  TENANT
+  PIPELINE
+  OWNER
+  TEAM
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  BLOCKED
+  DONE
+}
+
+enum CompanySalesActionType {
+  CREATE_TASK
+  SEND_EMAIL
+}
+
+enum CompanySalesActionStatus {
+  PROPOSED
+  EDITED
+  CONFIRMED
+  EXECUTING
+  COMPLETED
+  FAILED
+  UNCERTAIN
+  DISMISSED
+}
+
+enum CompanySalesActionAuditType {
+  PROPOSED
+  EDITED
+  CONFIRMED
+  DISMISSED
+  EXECUTION_STARTED
+  COMPLETED
+  FAILED
+  UNCERTAIN
+}
+
+enum ActivityEntityType {
+  USER
+  LEAD
+  DEAL
+  TASK
+  WEBHOOK
+  COMPANY
+  CONTACT
+  EMAIL
+}
+
+enum ContactType {
+  B2B
+  B2C
+}
+
+enum WebhookStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+enum TenantPlan {
+  ESSENTIAL
+  PRO
+  ENTERPRISE
+}
+
+enum TenantStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+enum EmailVerificationStatus {
+  PENDING
+  SENT
+  FAILED
+  VERIFIED
+}
+
+enum CustomerSupportCaseCategory {
+  ACCESS
+  BILLING
+  BUG
+  DATA_REQUEST
+  INTEGRATION
+  OTHER
+}
+
+enum CustomerSupportCaseStatus {
+  OPEN
+  IN_PROGRESS
+  WAITING_CUSTOMER
+  RESOLVED
+  CLOSED
+}
+
+enum PrivacyRequestScope {
+  SELF
+  TENANT
+}
+
+enum PrivacyRequestStatus {
+  RECEIVED
+  VERIFYING
+  QUEUED
+  PROCESSING
+  PARTIAL
+  COMPLETED
+  FAILED
+}
+
+enum PrivacyErasureStatus {
+  AWAITING_APPROVAL
+  APPROVED
+  PROCESSING
+  PARTIAL
+  COMPLETED
+  REJECTED
+}
+
+enum PrivacyErasureSourceStatus {
+  REVIEW_REQUIRED
+  RETENTION_HOLD
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  NOT_APPLICABLE
+}
+
+enum CustomFieldType {
+  TEXT
+  NUMBER
+  DATE
+  BOOLEAN
+  SELECT
+  MULTISELECT
+}
+
+enum CustomFieldEntityType {
+  LEAD
+  DEAL
+  COMPANY
+}
+
+enum MailboxSyncStatus {
+  ACTIVE
+  NEEDS_REAUTH
+  PAUSED
+  ERROR
+}
+
+enum EmailDirection {
+  INBOUND
+  OUTBOUND
+}
+
+enum EmailDeliveryStatus {
+  RECEIVED
+  QUEUED
+  SENDING
+  SENT
+  FAILED
+  UNKNOWN
+}
+
+enum EmailRecipientSuppressionReason {
+  OPT_OUT
+}
+
+enum ConversationControlMode {
+  BOT
+  HUMAN
+}
+
+enum SalesSequenceStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  ARCHIVED
+}
+
+enum SalesSequenceRunStatus {
+  QUEUED
+  RUNNING
+  PAUSED
+  COMPLETED
+  CANCELLED
+  FAILED
+}
+
+enum TemporalCommandType {
+  START
+  SIGNAL
+  CANCEL
+}
+
+enum TemporalCommandStatus {
+  QUEUED
+  PROCESSING
+  RETRY
+  COMPLETED
+  DEAD_LETTER
+}
+
+enum NextActionStatus {
+  OPEN
+  SNOOZED
+  DONE
+}
+
+model Tenant {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  domain    String?  @unique
+  logoUrl   String?
+  theme     Json?
+  botName         String?
+  botTemperament  String?
+  botTone         String?
+  companyOverview String?
+  businessHours   Json?    // Weekly schedule: { dayOfWeek: number, intervals: [{ start: string, end: string }] }[]
+  language  String?  @default("pt-BR")
+  reportingTimezone String @default("America/Sao_Paulo") @map("reporting_timezone")
+  defaultCurrencyCode String? @map("default_currency_code") @db.VarChar(3)
+  salesWorkflowSettings Json? @map("sales_workflow_settings")
+  plan      TenantPlan @default(ESSENTIAL)
+  status    TenantStatus @default(ACTIVE)
+  deletedAt DateTime?
+  createdAt DateTime @default(now())
+  users     User[]
+  companySalesInsights CompanySalesInsight[]
+  companySalesActionProposals CompanySalesActionProposal[]
+  companySalesActionAudits CompanySalesActionAudit[]
+  leads     Lead[]
+  leadImportBatches LeadImportBatch[]
+  dealImportBatches DealImportBatch[]
+  leadAssignmentPolicy LeadAssignmentPolicy?
+  deals     Deal[]
+  dealOutcomeEvents DealOutcomeEvent[]
+  revenueTargets RevenueTarget[]
+  forecastSnapshots ForecastSnapshot[]
+  tasks     Task[]
+  pipelines Pipeline[]
+  activity  ActivityLog[]
+  customerTimelineEntries CustomerTimelineEntry[]
+  webhooks  WebhookEvent[]
+  domains   TenantDomain[]
+  companies Company[]
+  contacts  Contact[]
+  tags      Tag[]
+  notes     Note[]
+  customFieldDefinitions CustomFieldDefinition[]
+  attachments Attachment[]
+  workflows Workflow[]
+  services Service[]
+  telegramConnections TelegramConnection[]
+  whatsAppConnections WhatsAppConnection[]
+  twilioWhatsAppConnections TwilioWhatsAppConnection[]
+  instagramConnections InstagramConnection[]
+
+  calendarConnections       CalendarConnection[]
+  userCalendarConnections   UserCalendarConnection[]
+  calendarResources         CalendarResource[]
+  calendarBookings          CalendarBooking[]
+  calendarSyncChannels      CalendarSyncChannel[]
+  calendarSyncConflicts     CalendarSyncConflict[]
+  notifications             Notification[]
+  customRoles               CustomRole[]
+  emails                    Email[]
+  jobs                      Job[]
+  deadLetterJobs            DeadLetterJob[]
+  
+  userProfiles  UserProfile[]
+  userGroups    UserGroup[]
+  auditLogs           AuditLog[]
+  providerActivations TenantProviderActivation[]
+  providerActivationAudits ProviderActivationAudit[]
+  providerMessageDeliveryEvents ProviderMessageDeliveryEvent[]
+  auditLogRetentionPolicy AuditLogRetentionPolicy?
+  resourcePermissions ResourcePermission[]
+  workflowPlugins     WorkflowPlugin[]
+  ssoProviders        SSOProvider[]
+  
+  // WF-805: Advanced RBAC
+  workflowOwnerships  WorkflowOwnership[]
+  workflowShares      WorkflowShare[]
+  apiKeys             ApiKey[]
+  // vectors             Vector[] // Temporarily commented due to missing pgvector extension
+
+  // Multi-Agent AI System
+  agents              Agent[]
+  agentKnowledgeBases AgentKnowledgeBase[]
+  agentExecutions     AgentExecution[]
+
+  // OAuth Connected Accounts
+  oauthConnections    OAuthConnection[]
+  emailMailboxes      EmailMailbox[]
+  emailThreads        EmailThread[]
+  emailMessages       EmailMessage[]
+  emailRecipientSuppressions EmailRecipientSuppression[]
+  salesSequences      SalesSequence[]
+  salesSequenceExecutions SalesSequenceExecution[]
+  nextActions         NextAction[]
+
+  // Cost Tracking & Budget Management
+  costBudgets         CostBudget[]
+  tokenUsageLogs      TokenUsageLog[]
+
+  emailTemplates      EmailTemplate[]
+
+  // Stripe Subscription & Plan Sync
+  stripeCustomerId     String?   @unique @map("stripe_customer_id")
+  stripeSubscriptionId String?   @unique @map("stripe_subscription_id")
+  subscriptionOfferName String?  @map("subscription_offer_name") @db.VarChar(80)
+  subscriptionStatus   String?   @map("subscription_status")
+  currentPeriodEnd     DateTime? @map("current_period_end")
+  cancelAtPeriodEnd    Boolean   @default(false) @map("cancel_at_period_end")
+  stripeBillingEvents  StripeBillingEvent[]
+  billingCheckoutAttempts BillingCheckoutAttempt[]
+  supportCases CustomerSupportCase[]
+  temporalCommands TemporalCommand[]
+}
+
+model TemporalCommand {
+  id             String               @id @default(cuid())
+  sequence       Int                  @default(autoincrement())
+  tenantId       String               @map("tenant_id")
+  tenant         Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  workflowId     String               @map("workflow_id") @db.VarChar(255)
+  commandType    TemporalCommandType  @map("command_type")
+  signalName     String?              @map("signal_name") @db.VarChar(120)
+  payload        Json?
+  idempotencyKey String               @unique @map("idempotency_key") @db.VarChar(255)
+  status         TemporalCommandStatus @default(QUEUED)
+  attemptCount   Int                  @default(0) @map("attempt_count")
+  nextAttemptAt DateTime             @default(now()) @map("next_attempt_at")
+  leaseUntil     DateTime?            @map("lease_until")
+  lastErrorCode  String?              @map("last_error_code") @db.VarChar(100)
+  createdAt      DateTime             @default(now()) @map("created_at")
+  updatedAt      DateTime             @updatedAt @map("updated_at")
+  processedAt    DateTime?            @map("processed_at")
+
+  @@index([status, nextAttemptAt, sequence])
+  @@index([workflowId, sequence])
+  @@index([tenantId, createdAt])
+  @@map("temporal_commands")
+}
+
+model TenantDomain {
+  id        String   @id @default(cuid())
+  domain    String   @unique
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  createdAt DateTime @default(now())
+}
+
+model BillingOffer {
+  id                String     @id @default(cuid())
+  code              String     @db.VarChar(80)
+  displayName       String     @default("Unpublished") @map("display_name") @db.VarChar(80)
+  environment       String     @db.VarChar(8)
+  catalogVersion    String     @map("catalog_version") @db.VarChar(80)
+  plan              TenantPlan
+  billingInterval   String     @map("billing_interval") @db.VarChar(10)
+  billingIntervalCount Int     @default(1) @map("billing_interval_count")
+  trialPeriodDays   Int        @default(0) @map("trial_period_days")
+  currency          String     @db.VarChar(3)
+  currencyExponent  Int        @map("currency_exponent")
+  unitAmount        Int        @map("unit_amount")
+  stripePriceId     String     @map("stripe_price_id")
+  firstInvoiceDiscountAmount Int @default(0) @map("first_invoice_discount_amount")
+  stripeCouponId    String?    @map("stripe_coupon_id")
+  enabled           Boolean    @default(false)
+  approvedAt        DateTime?  @map("approved_at")
+  approvalReference String?    @map("approval_reference")
+  createdAt         DateTime   @default(now()) @map("created_at")
+  updatedAt         DateTime   @updatedAt @map("updated_at")
+
+  @@unique([environment, code, catalogVersion])
+  @@unique([environment, stripePriceId])
+  @@index([environment, catalogVersion, enabled])
+  @@map("billing_offers")
+}
+
+model CustomerSupportCase {
+  id                       String                       @id @default(cuid())
+  protocol                 String                       @unique @db.VarChar(32)
+  tenantId                 String?                      @map("tenant_id")
+  tenant                   Tenant?                      @relation(fields: [tenantId], references: [id], onDelete: SetNull)
+  requesterUserId          String?                      @map("requester_user_id")
+  requester                User?                        @relation("SupportCaseRequester", fields: [requesterUserId], references: [id], onDelete: SetNull)
+  assigneeUserId           String?                      @map("assignee_user_id")
+  assignee                 User?                        @relation("SupportCaseAssignee", fields: [assigneeUserId], references: [id], onDelete: SetNull)
+  requesterName            String                       @map("requester_name") @db.VarChar(160)
+  requesterEmail           String                       @map("requester_email") @db.VarChar(254)
+  subject                  String                       @db.VarChar(180)
+  category                 CustomerSupportCaseCategory
+  status                   CustomerSupportCaseStatus    @default(OPEN)
+  notificationStatus       String                       @default("PENDING") @map("notification_status") @db.VarChar(24)
+  notificationAttempts     Int                          @default(0) @map("notification_attempts")
+  notificationNextAttemptAt DateTime?                   @map("notification_next_attempt_at")
+  lastNotificationErrorCode String?                     @map("last_notification_error_code") @db.VarChar(80)
+  messages                 CustomerSupportMessage[]
+  notifications            SupportNotification[]
+  createdAt                DateTime                     @default(now()) @map("created_at")
+  updatedAt                DateTime                     @updatedAt @map("updated_at")
+  resolvedAt               DateTime?                    @map("resolved_at")
+
+  @@index([tenantId, status, createdAt])
+  @@index([requesterEmail, createdAt])
+  @@index([notificationStatus, notificationNextAttemptAt])
+  @@map("customer_support_cases")
+}
+
+model PrivacyExportRequest {
+  id                  String               @id @default(cuid())
+  protocol            String               @unique @db.VarChar(32)
+  tenantId            String               @map("tenant_id")
+  requesterUserId     String               @map("requester_user_id")
+  subjectUserId       String?              @map("subject_user_id")
+  scope               PrivacyRequestScope
+  status              PrivacyRequestStatus @default(RECEIVED)
+  identityMethod      String               @map("identity_method") @db.VarChar(48)
+  identityVerifiedAt  DateTime             @map("identity_verified_at")
+  processingLeaseUntil DateTime?            @map("processing_lease_until")
+  processedAt         DateTime?             @map("processed_at")
+  artifactCiphertext  String?               @map("artifact_ciphertext") @db.Text
+  artifactSha256      String?               @map("artifact_sha256") @db.VarChar(64)
+  artifactSizeBytes   Int?                  @map("artifact_size_bytes")
+  artifactMimeType    String?               @map("artifact_mime_type") @db.VarChar(80)
+  artifactExpiresAt   DateTime?             @map("artifact_expires_at")
+  artifactManifest    Json?                 @map("artifact_manifest")
+  lastErrorCode       String?               @map("last_error_code") @db.VarChar(80)
+  requestedAt         DateTime             @default(now()) @map("requested_at")
+  updatedAt           DateTime             @updatedAt @map("updated_at")
+
+  // No cascading tenant/user relation: lifecycle retention and deletion are
+  // managed explicitly by the privacy request workflow and approved policy.
+  @@index([tenantId, requesterUserId, requestedAt])
+  @@index([tenantId, status, requestedAt])
+  @@index([status, processingLeaseUntil])
+  @@index([artifactExpiresAt])
+  @@map("privacy_export_requests")
+}
+
+model PrivacyErasureRequest {
+  id                   String                   @id @default(cuid())
+  protocol             String                   @unique @db.VarChar(32)
+  idempotencyKey       String                   @map("idempotency_key") @db.VarChar(128)
+  tenantId             String                   @map("tenant_id")
+  requesterUserId      String                   @map("requester_user_id")
+  subjectUserId        String?                  @map("subject_user_id")
+  scope                PrivacyRequestScope
+  status               PrivacyErasureStatus     @default(AWAITING_APPROVAL)
+  identityMethod       String                   @map("identity_method") @db.VarChar(48)
+  identityVerifiedAt   DateTime                 @map("identity_verified_at")
+  impactPreview        Json                     @map("impact_preview")
+  retentionPolicyVersion String?                @map("retention_policy_version") @db.VarChar(80)
+  retentionPolicyApprovalReference String?      @map("retention_policy_approval_reference") @db.VarChar(255)
+  approvedByUserId     String?                  @map("approved_by_user_id")
+  approvedAt           DateTime?                @map("approved_at")
+  rejectedAt           DateTime?                @map("rejected_at")
+  rejectionReason      String?                  @map("rejection_reason") @db.VarChar(500)
+  processingStartedAt  DateTime?                @map("processing_started_at")
+  completedAt          DateTime?                @map("completed_at")
+  sources              PrivacyErasureSource[]
+  requestedAt          DateTime                 @default(now()) @map("requested_at")
+  updatedAt            DateTime                 @updatedAt @map("updated_at")
+
+  @@unique([tenantId, requesterUserId, idempotencyKey])
+  @@index([tenantId, requesterUserId, requestedAt])
+  @@index([tenantId, status, requestedAt])
+  @@map("privacy_erasure_requests")
+}
+
+model PrivacyErasureSource {
+  id                String                     @id @default(cuid())
+  requestId         String                     @map("request_id")
+  request           PrivacyErasureRequest      @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  sourceKey         String                     @map("source_key") @db.VarChar(120)
+  status            PrivacyErasureSourceStatus @default(REVIEW_REQUIRED)
+  affectedCount     Int?                       @map("affected_count")
+  action            String                     @db.VarChar(32)
+  reasonCode        String?                    @map("reason_code") @db.VarChar(80)
+  exceptionOwner    String?                    @map("exception_owner") @db.VarChar(160)
+  exceptionDueAt    DateTime?                  @map("exception_due_at")
+  evidenceReference String?                    @map("evidence_reference") @db.VarChar(255)
+  startedAt         DateTime?                  @map("started_at")
+  completedAt       DateTime?                  @map("completed_at")
+  updatedAt         DateTime                   @updatedAt @map("updated_at")
+
+  @@unique([requestId, sourceKey])
+  @@index([requestId, status])
+  @@map("privacy_erasure_sources")
+}
+
+model CustomerSupportMessage {
+  id            String              @id @default(cuid())
+  caseId        String              @map("case_id")
+  supportCase   CustomerSupportCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  authorUserId  String?             @map("author_user_id")
+  author        User?               @relation("SupportMessageAuthor", fields: [authorUserId], references: [id], onDelete: SetNull)
+  authorName    String              @map("author_name") @db.VarChar(160)
+  body          String              @db.Text
+  internalOnly  Boolean             @default(false) @map("internal_only")
+  createdAt     DateTime            @default(now()) @map("created_at")
+  notifications SupportNotification[]
+
+  @@index([caseId, createdAt])
+  @@map("customer_support_messages")
+}
+
+model SupportNotification {
+  id              String                  @id @default(cuid())
+  caseId          String                  @map("case_id")
+  supportCase     CustomerSupportCase     @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  messageId       String                  @map("message_id")
+  message         CustomerSupportMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  recipientEmail  String                  @map("recipient_email") @db.VarChar(254)
+  kind            String                  @db.VarChar(32)
+  status          String                  @default("PENDING") @db.VarChar(24)
+  idempotencyKey  String                  @unique @map("idempotency_key") @db.VarChar(180)
+  attempts        Int                     @default(0)
+  nextAttemptAt   DateTime                @default(now()) @map("next_attempt_at")
+  leaseUntil      DateTime?               @map("lease_until")
+  lastErrorCode   String?                 @map("last_error_code") @db.VarChar(80)
+  retryPolicyVersion String?               @map("retry_policy_version") @db.VarChar(80)
+  providerMessageId String?               @map("provider_message_id") @db.VarChar(160)
+  createdAt       DateTime                @default(now()) @map("created_at")
+  sentAt          DateTime?               @map("sent_at")
+
+  @@index([status, nextAttemptAt])
+  @@index([caseId, createdAt])
+  @@map("support_notifications")
+}
+
+model StripeBillingEvent {
+  id            String    @id @default(cuid())
+  eventId       String    @unique @map("event_id")
+  eventType     String    @map("event_type")
+  livemode      Boolean
+  objectId      String?   @map("object_id")
+  tenantId      String?   @map("tenant_id")
+  tenant        Tenant?   @relation(fields: [tenantId], references: [id], onDelete: SetNull)
+  status        String    @default("PROCESSING")
+  attemptCount  Int       @default(1) @map("attempt_count")
+  leaseUntil    DateTime  @map("lease_until")
+  lastErrorCode String?   @map("last_error_code")
+  receivedAt    DateTime  @default(now()) @map("received_at")
+  processedAt   DateTime? @map("processed_at")
+
+  @@index([tenantId, receivedAt])
+  @@index([status, leaseUntil])
+  @@map("stripe_billing_events")
+}
+
+model BillingCheckoutAttempt {
+  id              String    @id @default(cuid())
+  tenantId        String    @map("tenant_id")
+  tenant          Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  stripePriceId   String    @map("stripe_price_id")
+  stripeSessionId String?   @unique @map("stripe_session_id")
+  checkoutUrl     String?   @map("checkout_url")
+  status          String    @default("CREATING")
+  leaseUntil      DateTime  @map("lease_until")
+  expiresAt       DateTime? @map("expires_at")
+  lastErrorCode   String?   @map("last_error_code")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  @@index([tenantId, createdAt])
+  @@map("billing_checkout_attempts")
+}
+
+model User {
+  id            String        @id @default(cuid())
+  clerkId       String?       @unique  // Optional - for migration from Clerk
+  email         String        @unique
+  name          String?
+  role          UserRole      @default(MEMBER)
+  tenantId      String
+  tenant        Tenant        @relation(fields: [tenantId], references: [id])
+  
+  // NextAuth.js - Authentication fields
+  passwordHash         String?
+  emailVerified        DateTime?
+  emailVerificationRequired Boolean @default(false)
+  emailVerifyToken     String?   @unique
+  emailVerifyTokenHash String?   @unique
+  emailVerifyTokenExpiry DateTime?
+  emailVerificationStatus EmailVerificationStatus @default(PENDING)
+  verificationEmailLastAttemptAt DateTime?
+  verificationEmailSentAt DateTime?
+  verificationEmailFailureCode String?
+  resetToken           String?   @unique
+  resetTokenHash       String?   @unique
+  resetTokenExpiry     DateTime?
+  failedLoginAttempts  Int       @default(0)
+  lockedUntil          DateTime?
+  lastLoginAt          DateTime?
+  lastLoginIp          String?
+  
+  image                String?
+  language             String?       @default("pt-BR")
+  
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  leads         Lead[]        @relation("LeadOwner")
+  mergedLeads   Lead[]        @relation("LeadMergeActor")
+  leadAssignmentMemberships LeadAssignmentMember[]
+  createdLeadImportBatches LeadImportBatch[] @relation("LeadImportBatchCreator")
+  createdDealImportBatches DealImportBatch[] @relation("DealImportBatchCreator")
+  deals         Deal[]        @relation("DealOwner")
+  dealOutcomeEvents DealOutcomeEvent[] @relation("DealOutcomeActor")
+  assignedTasks Task[]        @relation("TaskAssignee")
+  activityLogs  ActivityLog[]
+  webhookEvents WebhookEvent[]
+  notes         Note[]
+  attachments   Attachment[]
+  createdWorkflows Workflow[] @relation("WorkflowCreator")
+
+  calendarConnections UserCalendarConnection[]
+  notifications       Notification[]
+  calendarResources   CalendarResource[]
+  customRoles         UserCustomRole[]
+  
+  userGroups    UserGroupMember[]
+  assignedDeals DealAssignment[]
+  stageMovements StageMovementHistory[]
+  auditLogs           AuditLog[]
+  resourcePermissions ResourcePermission[]
+  workflowUserTasks   WorkflowUserTask[]
+  ssoSessions         SSOSession[]
+  
+  // WF-805: Advanced RBAC
+  ownedWorkflows      WorkflowOwnership[]
+  sharedWorkflows     WorkflowShare[]
+  sharedByWorkflows   WorkflowShare[]     @relation("SharedByUser")
+  apiKeys             ApiKey[]
+
+  // Multi-Agent AI System
+  agentsCreated       Agent[]             @relation("AgentCreator")
+
+  // Stripe Subscription Fields
+  stripeCustomerId       String?   @unique @map("stripe_customer_id")
+  stripeSubscriptionId   String?   @unique @map("stripe_subscription_id")
+  stripePriceId          String?   @map("stripe_price_id")
+  stripeCurrentPeriodEnd DateTime? @map("stripe_current_period_end")
+
+  // Native Auth Refresh Tokens
+  refreshTokens          RefreshToken[]
+  emailMailboxes         EmailMailbox[]
+  createdSalesSequences  SalesSequence[] @relation("SalesSequenceCreator")
+  ownedSalesSequences    SalesSequence[] @relation("SalesSequenceOwner")
+  ownedSequenceRuns      SalesSequenceExecution[] @relation("SalesSequenceRunOwner")
+  assignedConversations  Conversation[] @relation("ConversationAssignee")
+  assignedNextActions    NextAction[] @relation("NextActionAssignee")
+  generatedCompanySalesInsights CompanySalesInsight[] @relation("CompanySalesInsightGenerator")
+  createdCompanySalesActionProposals CompanySalesActionProposal[] @relation("CompanySalesProposalCreator")
+  decidedCompanySalesActionProposals CompanySalesActionProposal[] @relation("CompanySalesProposalDecider")
+  companySalesActionAudits CompanySalesActionAudit[] @relation("CompanySalesActionAuditActor")
+  supportCasesOpened CustomerSupportCase[] @relation("SupportCaseRequester")
+  supportCasesAssigned CustomerSupportCase[] @relation("SupportCaseAssignee")
+  supportMessages CustomerSupportMessage[] @relation("SupportMessageAuthor")
+}
+
+model AuthActionRateLimit {
+  id          String   @id @default(cuid())
+  keyHash     String
+  windowStart DateTime
+  attempts    Int      @default(1)
+  createdAt   DateTime @default(now())
+
+  @@unique([keyHash, windowStart])
+  @@index([windowStart])
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique @map("token_hash")
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  familyId  String   @map("family_id")
+  isRevoked Boolean  @default(false) @map("is_revoked")
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@index([familyId])
+  @@index([tokenHash])
+}
+
+model Company {
+  id        String    @id @default(cuid())
+  name      String
+  website   String?
+  industry  String?
+  size      String?
+  tenantId  String
+  tenant    Tenant    @relation(fields: [tenantId], references: [id])
+  contacts  Contact[]
+  leads     Lead[]
+  deals     Deal[]
+  tags      CompanyTag[]
+  notes     Note[]
+  customFieldValues CustomFieldValue[]
+  attachments Attachment[]
+  salesInsights CompanySalesInsight[]
+  salesActionProposals CompanySalesActionProposal[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model Contact {
+  id         String      @id @default(cuid())
+  name       String
+  email      String?
+  phone      String?
+  position   String?
+  type       ContactType @default(B2C)
+  tenantId   String
+  tenant     Tenant      @relation(fields: [tenantId], references: [id])
+  companyId  String?
+  company    Company?    @relation(fields: [companyId], references: [id])
+  leads      Lead[]
+  deals      Deal[]
+  notes      Note[]
+  attachments Attachment[]
+  conversations Conversation[] @relation("ContactConversations")
+  emailThreads EmailThread[] @relation("ContactEmailThreads")
+  nextActions NextAction[]
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+}
+
+model Lead {
+  id        String      @id @default(cuid())
+  name      String
+  email     String?
+  company   String?
+  status    LeadStatus  @default(NEW)
+  score     Int         @default(0)
+  tenantId  String
+  tenant    Tenant      @relation(fields: [tenantId], references: [id])
+  ownerId   String?
+  owner     User?       @relation("LeadOwner", fields: [ownerId], references: [id])
+  mergedIntoId String?
+  mergedInto Lead?      @relation("LeadMergeChain", fields: [mergedIntoId], references: [id], onDelete: SetNull)
+  mergedFrom Lead[]     @relation("LeadMergeChain")
+  mergedAt DateTime?
+  mergedById String?
+  mergedBy User?        @relation("LeadMergeActor", fields: [mergedById], references: [id], onDelete: SetNull)
+  companyId String?
+  companyRef Company?   @relation(fields: [companyId], references: [id])
+  contactId String?
+  contact   Contact?    @relation(fields: [contactId], references: [id])
+  deals     Deal[]      @relation("LeadDeals")
+  tasks     Task[]      @relation("LeadTasks")
+  tags      LeadTag[]
+  notes     Note[]
+  customFieldValues CustomFieldValue[]
+  attachments Attachment[]
+  emails      Email[]
+  conversations Conversation[] @relation("LeadConversations")
+  emailThreads EmailThread[] @relation("LeadEmailThreads")
+  sequenceExecutions SalesSequenceExecution[]
+  nextActions NextAction[]
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+}
+
+model LeadImportBatch {
+  id             String                 @id @default(cuid())
+  tenantId       String
+  tenant         Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  createdById    String?
+  createdBy      User?                  @relation("LeadImportBatchCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  filename       String
+  contentHash    String
+  idempotencyKey String
+  status         LeadImportBatchStatus  @default(PREVIEW_READY)
+  fieldMapping   Json
+  result         Json?
+  jobId          String?
+  expiresAt      DateTime
+  confirmedAt    DateTime?
+  completedAt    DateTime?
+  rows           LeadImportRow[]
+  createdAt      DateTime               @default(now())
+  updatedAt      DateTime               @updatedAt
+
+  @@unique([tenantId, idempotencyKey])
+  @@index([tenantId, status, createdAt])
+  @@index([expiresAt])
+}
+
+model LeadImportRow {
+  id             String              @id @default(cuid())
+  batchId        String
+  batch          LeadImportBatch     @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  lineNumber     Int
+  sourceValues   Json
+  mappedValues   Json
+  candidateLeadId String?
+  targetLeadId   String?
+  decision       LeadImportDecision?
+  status         LeadImportRowStatus @default(READY)
+  error          String?             @db.Text
+  result          Json?
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+
+  @@unique([batchId, lineNumber])
+  @@index([batchId, status])
+  @@index([candidateLeadId])
+  @@index([targetLeadId])
+}
+
+model DealImportBatch {
+  id             String                @id @default(cuid())
+  tenantId       String
+  tenant         Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  createdById    String?
+  createdBy      User?                 @relation("DealImportBatchCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  filename       String
+  contentHash    String
+  idempotencyKey String
+  status         LeadImportBatchStatus @default(PREVIEW_READY)
+  fieldMapping   Json
+  closeDateSourceAttested Boolean      @default(false)
+  closeDateSourceName String?
+  result         Json?
+  expiresAt      DateTime
+  confirmedAt    DateTime?
+  completedAt    DateTime?
+  rows           DealImportRow[]
+  deals          Deal[]
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+
+  @@unique([tenantId, idempotencyKey])
+  @@index([tenantId, status, createdAt])
+  @@index([expiresAt])
+}
+
+model DealImportRow {
+  id             String              @id @default(cuid())
+  batchId        String
+  batch          DealImportBatch     @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  lineNumber     Int
+  sourceValues   Json
+  mappedValues   Json
+  decision       DealImportDecision?
+  status         DealImportRowStatus @default(READY)
+  error          String?             @db.Text
+  dealId         String?
+  deal           Deal?               @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  processingAt   DateTime?
+  result         Json?
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+
+  @@unique([batchId, lineNumber])
+  @@index([batchId, status])
+  @@index([dealId])
+}
+
+model LeadAssignmentPolicy {
+  id        String   @id @default(cuid())
+  tenantId  String   @unique
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  enabled   Boolean  @default(false)
+  cursor    Int      @default(0)
+  members   LeadAssignmentMember[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model LeadAssignmentMember {
+  id        String   @id @default(cuid())
+  policyId  String
+  policy    LeadAssignmentPolicy @relation(fields: [policyId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  position  Int
+  createdAt DateTime @default(now())
+
+  @@unique([policyId, userId])
+  @@unique([policyId, position])
+  @@index([userId])
+}
+
+model Pipeline {
+  id        String          @id @default(cuid())
+  name      String
+  tenantId  String
+  tenant    Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  stages    PipelineStage[]
+  isDefault Boolean         @default(false)
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+
+  @@unique([tenantId, name])
+  @@index([tenantId])
+}
+
+model PipelineStage {
+  id         String    @id @default(cuid())
+  name       String
+  order      Int
+  winProbability Decimal @default(0) @db.Decimal(5, 4) @map("win_probability")
+  winProbabilityConfigured Boolean @default(false) @map("win_probability_configured")
+  agingThresholdDays Int? @map("aging_threshold_days")
+  pipelineId String
+  pipeline   Pipeline  @relation(fields: [pipelineId], references: [id], onDelete: Cascade)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  deals      Deal[]    @relation("StageDeals")
+  tasks      Task[]    @relation("StageTasks")
+  stageProfiles StageUserProfile[]
+  fromMovements StageMovementHistory[] @relation("FromStage")
+  toMovements StageMovementHistory[] @relation("ToStage")
+
+  @@unique([pipelineId, name])
+  @@unique([pipelineId, order])
+  @@index([pipelineId])
+}
+
+model UserProfile {
+  id        String   @id @default(cuid())
+  name      String
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  stageProfiles StageUserProfile[]
+  userGroupProfiles UserGroupProfile[]
+
+  @@unique([tenantId, name])
+  @@index([tenantId])
+}
+
+model UserGroup {
+  id        String   @id @default(cuid())
+  name      String
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  profiles  UserGroupProfile[]
+  roles     UserGroupRole[]
+  members   UserGroupMember[]
+  assignedDeals DealAssignment[]
+  nextActions NextAction[] @relation("NextActionGroup")
+  resourcePermissions ResourcePermission[]
+  
+  // WF-805: Advanced RBAC
+  sharedWorkflows WorkflowShare[]
+  assignedConversations Conversation[]
+
+  @@unique([tenantId, name])
+  @@index([tenantId])
+}
+
+model UserGroupProfile {
+  id        String   @id @default(cuid())
+  groupId   String
+  group     UserGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  profileId String
+  profile   UserProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([groupId, profileId])
+  @@index([groupId])
+  @@index([profileId])
+}
+
+model UserGroupRole {
+  id        String   @id @default(cuid())
+  groupId   String
+  group     UserGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  roleId    String
+  role      CustomRole @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([groupId, roleId])
+  @@index([groupId])
+  @@index([roleId])
+}
+
+model UserGroupMember {
+  id        String   @id @default(cuid())
+  groupId   String
+  group     UserGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([groupId, userId])
+  @@index([groupId])
+  @@index([userId])
+}
+
+model StageUserProfile {
+  id        String   @id @default(cuid())
+  stageId   String
+  stage     PipelineStage @relation(fields: [stageId], references: [id], onDelete: Cascade)
+  profileId String
+  profile   UserProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([stageId, profileId])
+  @@index([stageId])
+  @@index([profileId])
+}
+
+model DealAssignment {
+  id        String   @id @default(cuid())
+  dealId    String
+  deal      Deal     @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  groupId   String
+  group     UserGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  assignedUserId String?
+  assignedUser User? @relation(fields: [assignedUserId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([dealId])
+  @@index([dealId])
+  @@index([groupId])
+  @@index([assignedUserId])
+}
+
+model StageMovementHistory {
+  id        String   @id @default(cuid())
+  dealId    String
+  deal      Deal     @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  fromStageId String?
+  fromStage PipelineStage? @relation("FromStage", fields: [fromStageId], references: [id], onDelete: SetNull)
+  toStageId String
+  toStage   PipelineStage @relation("ToStage", fields: [toStageId], references: [id], onDelete: Cascade)
+  movedByUserId String?
+  movedByUser User? @relation(fields: [movedByUserId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+
+  @@index([dealId])
+  @@index([fromStageId])
+  @@index([toStageId])
+  @@index([movedByUserId])
+}
+
+model Deal {
+  id              String         @id @default(cuid())
+  title           String
+  value           Decimal        @default(0) @db.Decimal(20, 4)
+  status          DealStatus     @default(QUALIFIED)
+  tenantId        String
+  tenant          Tenant         @relation(fields: [tenantId], references: [id])
+  leadId          String?
+  lead            Lead?          @relation("LeadDeals", fields: [leadId], references: [id])
+  companyId       String?
+  company         Company?       @relation(fields: [companyId], references: [id])
+  contactId       String?
+  contact         Contact?       @relation(fields: [contactId], references: [id])
+  ownerId         String?
+  owner           User?          @relation("DealOwner", fields: [ownerId], references: [id])
+  pipelineStageId String?
+  pipelineStage   PipelineStage? @relation("StageDeals", fields: [pipelineStageId], references: [id])
+  expectedCloseAt DateTime? @db.Date
+  closedAt        DateTime?
+  currencyCode    String?        @db.VarChar(3)
+  forecastCategory DealForecastCategory @default(PIPELINE)
+  importBatchId   String?
+  importBatch     DealImportBatch? @relation(fields: [importBatchId], references: [id], onDelete: SetNull)
+  importRows      DealImportRow[]
+  closeDateProvenance DealCloseDateProvenance @default(NATIVE)
+  tasks           Task[]         @relation("DealTasks")
+  tags            DealTag[]
+  notes           Note[]
+  customFieldValues CustomFieldValue[]
+  attachments     Attachment[]
+  emails          Email[]
+  conversations   Conversation[] @relation("DealConversations")
+  emailThreads    EmailThread[] @relation("DealEmailThreads")
+  sequenceExecutions SalesSequenceExecution[]
+  nextActions     NextAction[]
+  assignment      DealAssignment?
+  movementHistory StageMovementHistory[]
+  salesActionProposals CompanySalesActionProposal[]
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  @@index([tenantId, status, expectedCloseAt, currencyCode])
+  @@index([tenantId, ownerId, status])
+}
+
+model CompanySalesInsight {
+  id                String   @id @default(cuid())
+  tenantId          String
+  tenant            Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  companyId         String
+  company           Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  generatedByUserId String
+  generatedBy       User     @relation("CompanySalesInsightGenerator", fields: [generatedByUserId], references: [id], onDelete: Restrict)
+  inputFingerprint  String
+  sourceManifest    Json
+  coverage          Json
+  content           Json
+  modelProvider     String?
+  modelName         String?
+  generatedAt       DateTime @default(now())
+  createdAt         DateTime @default(now())
+  proposals         CompanySalesActionProposal[]
+
+  @@index([tenantId, companyId, generatedAt])
+  @@index([tenantId, companyId, inputFingerprint])
+}
+
+model CompanySalesActionProposal {
+  id                  String                    @id @default(cuid())
+  tenantId            String
+  tenant              Tenant                    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  companyId           String
+  company             Company                   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  dealId              String
+  deal                Deal                      @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  insightId           String
+  insight             CompanySalesInsight       @relation(fields: [insightId], references: [id], onDelete: Restrict)
+  createdByUserId     String
+  createdBy           User                      @relation("CompanySalesProposalCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  decidedByUserId     String?
+  decidedBy           User?                     @relation("CompanySalesProposalDecider", fields: [decidedByUserId], references: [id], onDelete: SetNull)
+  actionType          CompanySalesActionType
+  status              CompanySalesActionStatus  @default(PROPOSED)
+  evidenceIds         Json
+  originalPayload     Json
+  proposedPayload     Json
+  approvedPayload     Json?
+  idempotencyKey      String
+  executionResult     Json?
+  decidedAt           DateTime?
+  createdAt           DateTime                  @default(now())
+  updatedAt           DateTime                  @updatedAt
+  audits              CompanySalesActionAudit[]
+  salesTask            Task?
+
+  @@unique([tenantId, idempotencyKey])
+  @@index([tenantId, companyId, createdAt])
+  @@index([tenantId, dealId, status])
+  @@index([tenantId, insightId])
+}
+
+model CompanySalesActionAudit {
+  id             String                      @id @default(cuid())
+  tenantId       String
+  tenant         Tenant                      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  proposalId     String
+  proposal       CompanySalesActionProposal  @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  actorUserId    String?
+  actor          User?                       @relation("CompanySalesActionAuditActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+  eventType      CompanySalesActionAuditType
+  payload        Json?
+  result         Json?
+  occurredAt     DateTime                    @default(now())
+
+  @@index([tenantId, proposalId, occurredAt])
+  @@index([tenantId, eventType, occurredAt])
+}
+
+model RevenueTarget {
+  id              String @id @default(cuid())
+  tenantId        String
+  tenant          Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  scope           RevenueTargetScope
+  pipelineId      String? @map("pipeline_id")
+  ownerId         String? @map("owner_id")
+  groupId         String? @map("group_id")
+  periodStart     DateTime @map("period_start") @db.Date
+  periodEnd       DateTime @map("period_end") @db.Date
+  amount          Decimal @db.Decimal(20, 4)
+  currencyCode    String @map("currency_code") @db.VarChar(3)
+  effectiveFrom   DateTime @default(now()) @map("effective_from")
+  effectiveTo     DateTime? @map("effective_to")
+  createdAt       DateTime @default(now()) @map("created_at")
+  createdByUserId String? @map("created_by_user_id")
+
+  @@index([tenantId, periodStart, periodEnd, scope])
+  @@index([tenantId, effectiveFrom, effectiveTo])
+}
+
+model ForecastSnapshot {
+  id             String @id @default(cuid())
+  tenantId       String @map("tenant_id")
+  tenant         Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  capturedAt     DateTime @default(now()) @map("captured_at")
+  captureWeekStart DateTime @map("capture_week_start") @db.Date
+  periodStart    DateTime @map("period_start")
+  periodEnd      DateTime @map("period_end")
+  horizonDays    Int @map("horizon_days")
+  currencyCode   String @map("currency_code") @db.VarChar(3)
+  scopeKey       String @default("TENANT") @map("scope_key")
+  totalOpenValue Decimal @default(0) @map("total_open_value") @db.Decimal(20, 4)
+  weightedValue Decimal @default(0) @map("weighted_value") @db.Decimal(20, 4)
+  entryCount    Int @default(0) @map("entry_count")
+  eligibleDealCount Int @default(0) @map("eligible_deal_count")
+  missingExpectedCloseCount Int @default(0) @map("missing_expected_close_count")
+  missingStageProbabilityCount Int @default(0) @map("missing_stage_probability_count")
+  inputCoverage Decimal @default(0) @map("input_coverage") @db.Decimal(5, 4)
+  baselineValue Decimal? @map("baseline_value") @db.Decimal(20, 4)
+  entries       ForecastSnapshotEntry[]
+
+  @@unique([tenantId, captureWeekStart, periodStart, periodEnd, horizonDays, currencyCode, scopeKey])
+  @@index([tenantId, capturedAt])
+  @@index([tenantId, periodStart, periodEnd])
+}
+
+model ForecastSnapshotEntry {
+  id                   String @id @default(cuid())
+  snapshotId           String @map("snapshot_id")
+  snapshot             ForecastSnapshot @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
+  dealId               String @map("deal_id")
+  dealTitle            String @map("deal_title")
+  ownerId              String? @map("owner_id")
+  pipelineId           String? @map("pipeline_id")
+  stageId              String? @map("stage_id")
+  expectedCloseAt      DateTime? @map("expected_close_at") @db.Date
+  amount               Decimal @db.Decimal(20, 4)
+  currencyCode         String? @map("currency_code") @db.VarChar(3)
+  stageProbability     Decimal? @map("stage_probability") @db.Decimal(5, 4)
+  forecastCategory     DealForecastCategory @map("forecast_category")
+  weightedAmount       Decimal? @map("weighted_amount") @db.Decimal(20, 4)
+  status               DealStatus
+
+  @@index([snapshotId])
+  @@index([dealId])
+}
+
+model DealOutcomeEvent {
+  id            BigInt     @id @default(autoincrement())
+  dealId        String
+  tenantId      String
+  tenant        Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  fromStatus    DealStatus?
+  toStatus      DealStatus
+  outcomeAmount Decimal @default(0) @map("outcome_amount") @db.Decimal(20, 4)
+  currencyCode  String? @map("currency_code") @db.VarChar(3)
+  actorUserId   String?
+  actor         User?      @relation("DealOutcomeActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+  closeDateProvenance DealCloseDateProvenance @default(NATIVE)
+  occurredAt    DateTime   @default(now())
+
+  @@index([dealId, occurredAt])
+  @@index([tenantId, occurredAt])
+  @@index([tenantId, toStatus, occurredAt])
+  @@index([tenantId, toStatus, currencyCode, occurredAt])
+}
+
+model LeadConversionEvent {
+  id          BigInt   @id @default(autoincrement())
+  leadId      String   @map("lead_id")
+  dealId      String   @map("deal_id")
+  tenantId    String   @map("tenant_id")
+  actorUserId String?  @map("actor_user_id")
+  convertedAt DateTime @default(now()) @map("converted_at")
+
+  @@unique([leadId])
+  @@index([tenantId, convertedAt])
+  @@index([tenantId, leadId])
+}
+
+model DealExpectedCloseEvent {
+  id                   BigInt   @id @default(autoincrement())
+  dealId               String   @map("deal_id")
+  tenantId             String   @map("tenant_id")
+  fromExpectedCloseAt  DateTime? @map("from_expected_close_at") @db.Date
+  toExpectedCloseAt    DateTime? @map("to_expected_close_at") @db.Date
+  actorUserId          String?  @map("actor_user_id")
+  occurredAt           DateTime @default(now()) @map("occurred_at")
+
+  @@index([tenantId, occurredAt])
+  @@index([dealId, occurredAt])
+}
+
+model Task {
+  id              String         @id @default(cuid())
+  title           String
+  description     String?
+  status          TaskStatus     @default(TODO)
+  dueDate         DateTime?
+  snoozedUntil    DateTime?
+  priority        String?        @default("MEDIUM") // LOW, MEDIUM, HIGH, URGENT
+  slaHours        Int?           // SLA em horas
+  slaViolated     Boolean        @default(false)
+  tenantId        String
+  tenant          Tenant         @relation(fields: [tenantId], references: [id])
+  assigneeId      String?
+  assignee        User?          @relation("TaskAssignee", fields: [assigneeId], references: [id])
+  leadId          String?
+  lead            Lead?          @relation("LeadTasks", fields: [leadId], references: [id])
+  dealId          String?
+  deal            Deal?          @relation("DealTasks", fields: [dealId], references: [id])
+  pipelineStageId String?
+  pipelineStage   PipelineStage? @relation("StageTasks", fields: [pipelineStageId], references: [id])
+  salesActionProposalId String? @unique
+  salesActionProposal CompanySalesActionProposal? @relation(fields: [salesActionProposalId], references: [id], onDelete: SetNull)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+}
+
+model ActivityLog {
+  id         String             @id @default(cuid())
+  entityType ActivityEntityType
+  entityId   String
+  action     String
+  metadata   Json?
+  tenantId   String
+  tenant     Tenant             @relation(fields: [tenantId], references: [id])
+  userId     String?
+  user       User?              @relation(fields: [userId], references: [id])
+  createdAt  DateTime           @default(now())
+}
+
+model CustomerTimelineEntry {
+  id             String   @id @default(cuid())
+  tenantId       String
+  tenant         Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  sourceType     String   @map("source_type")
+  sourceId       String   @map("source_id")
+  sourceEventKey String   @map("source_event_key")
+  eventType      String   @map("event_type")
+  occurredAt     DateTime @map("occurred_at")
+  actorUserId    String?  @map("actor_user_id")
+  channel        String?
+  contactId      String?  @map("contact_id")
+  companyId      String?  @map("company_id")
+  leadId         String?  @map("lead_id")
+  dealId         String?  @map("deal_id")
+  metadata       Json?
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@index([tenantId, contactId, occurredAt(sort: Desc), id])
+  @@index([tenantId, companyId, occurredAt(sort: Desc), id])
+  @@index([tenantId, leadId, occurredAt(sort: Desc), id])
+  @@index([tenantId, dealId, occurredAt(sort: Desc), id])
+  @@unique([tenantId, sourceEventKey])
+  @@map("customer_timeline_entries")
+}
+
+model WebhookEvent {
+  id         String        @id @default(cuid())
+  eventType  String
+  payload    Json
+  status     WebhookStatus @default(PENDING)
+  retryCount Int           @default(0)
+  tenantId   String
+  tenant     Tenant        @relation(fields: [tenantId], references: [id])
+  userId     String?
+  user       User?         @relation(fields: [userId], references: [id])
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+}
+
+model Tag {
+  id        String   @id @default(cuid())
+  name      String
+  color     String?  // Hex color code
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  leads     LeadTag[]
+  deals     DealTag[]
+  companies CompanyTag[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([tenantId, name])
+}
+
+model LeadTag {
+  id        String   @id @default(cuid())
+  leadId    String
+  lead      Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  tagId     String
+  tag       Tag      @relation(fields: [tagId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([leadId, tagId])
+}
+
+model DealTag {
+  id        String   @id @default(cuid())
+  dealId    String
+  deal      Deal     @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  tagId     String
+  tag       Tag      @relation(fields: [tagId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([dealId, tagId])
+}
+
+model CompanyTag {
+  id        String   @id @default(cuid())
+  companyId String
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  tagId     String
+  tag       Tag      @relation(fields: [tagId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([companyId, tagId])
+}
+
+model Note {
+  id         String   @id @default(cuid())
+  content    String   @db.Text
+  tenantId   String
+  tenant     Tenant   @relation(fields: [tenantId], references: [id])
+  authorId   String
+  author     User     @relation(fields: [authorId], references: [id])
+  leadId     String?
+  lead       Lead?    @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  dealId     String?
+  deal       Deal?    @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  companyId  String?
+  company    Company? @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  contactId  String?
+  contact    Contact? @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model CustomFieldDefinition {
+  id          String                 @id @default(cuid())
+  name        String
+  label       String
+  type        CustomFieldType
+  entityType  CustomFieldEntityType
+  options     Json?                  // For SELECT and MULTISELECT types
+  required    Boolean                @default(false)
+  order       Int                    @default(0)
+  tenantId    String
+  tenant      Tenant                 @relation(fields: [tenantId], references: [id])
+  values      CustomFieldValue[]
+  createdAt   DateTime               @default(now())
+  updatedAt   DateTime               @updatedAt
+
+  @@unique([tenantId, name, entityType])
+}
+
+model CustomFieldValue {
+  id                       String                  @id @default(cuid())
+  value                    String                  @db.Text
+  customFieldDefinitionId  String
+  customFieldDefinition    CustomFieldDefinition   @relation(fields: [customFieldDefinitionId], references: [id], onDelete: Cascade)
+  leadId                   String?
+  lead                     Lead?                   @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  dealId                   String?
+  deal                     Deal?                   @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  companyId                String?
+  company                  Company?                @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  createdAt                DateTime                @default(now())
+  updatedAt                DateTime                @updatedAt
+
+  @@unique([customFieldDefinitionId, leadId])
+  @@unique([customFieldDefinitionId, dealId])
+  @@unique([customFieldDefinitionId, companyId])
+}
+
+model Attachment {
+  id          String   @id @default(cuid())
+  filename    String
+  url         String
+  mimeType    String?
+  size        Int?
+  tenantId    String
+  tenant      Tenant   @relation(fields: [tenantId], references: [id])
+  uploadedBy  String
+  uploader    User     @relation(fields: [uploadedBy], references: [id])
+  leadId      String?
+  lead        Lead?    @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  dealId      String?
+  deal        Deal?    @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  companyId   String?
+  company     Company? @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  contactId   String?
+  contact     Contact? @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// Workflow Engine Models
+
+enum WorkflowStatus {
+  DRAFT
+  ACTIVE
+  INACTIVE
+  ARCHIVED
+}
+
+enum WorkflowExecutionStatus {
+  QUEUED
+  PENDING
+  RUNNING
+  PAUSED
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum WorkflowNodeType {
+  TRIGGER
+  ACTION
+  CONDITION
+  DELAY
+  WEBHOOK
+  EMAIL
+  NOTIFICATION
+  PLUGIN
+}
+
+model Workflow {
+  id          String         @id @default(cuid())
+  name        String
+  description String?        @db.Text
+  status      WorkflowStatus @default(DRAFT)
+  definition  Json           // DSL: nodes, edges, config
+  version     Int            @default(1)
+  tenantId    String
+  tenant      Tenant         @relation(fields: [tenantId], references: [id])
+  createdBy   String
+  creator     User           @relation("WorkflowCreator", fields: [createdBy], references: [id])
+  clonedFrom  String?
+  parentWorkflow Workflow?   @relation("WorkflowClones", fields: [clonedFrom], references: [id])
+  clones      Workflow[]     @relation("WorkflowClones")
+  executions  WorkflowExecution[]
+  alerts      WorkflowAlert[]
+  
+  // WF-805: Advanced RBAC
+  ownership   WorkflowOwnership?
+  shares      WorkflowShare[]
+  
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@index([tenantId, status])
+  @@index([createdBy])
+}
+
+model WorkflowExecution {
+  id          String                  @id @default(cuid())
+  workflowId  String
+  workflow    Workflow                @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  status      WorkflowExecutionStatus @default(PENDING)
+  input       Json?                   // Input data for the execution
+  output      Json?                   // Final output data
+  error       String?                 @db.Text
+  startedAt   DateTime?
+  completedAt DateTime?
+  logs        WorkflowExecutionLog[]
+  userTasks   WorkflowUserTask[]
+  createdAt   DateTime                @default(now())
+  updatedAt   DateTime                @updatedAt
+
+  @@index([workflowId, status])
+  @@index([createdAt])
+}
+
+model WorkflowExecutionLog {
+  id          String            @id @default(cuid())
+  executionId String
+  execution   WorkflowExecution @relation(fields: [executionId], references: [id], onDelete: Cascade)
+  nodeId      String            // ID of the node being executed
+  nodeName    String            // Name of the node for display
+  nodeType    WorkflowNodeType
+  status      String            // started, completed, failed
+  input       Json?             // Input data for this node
+  output      Json?             // Output data from this node
+  error       String?           @db.Text
+  duration    Int?              // Duration in milliseconds
+  timestamp   DateTime          @default(now())
+
+  @@index([executionId, timestamp])
+}
+
+enum WorkflowUserTaskStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+model WorkflowUserTask {
+  id          String                 @id @default(cuid())
+  executionId String
+  execution   WorkflowExecution      @relation(fields: [executionId], references: [id], onDelete: Cascade)
+  nodeId      String                 // ID of the USER_TASK node
+  nodeName    String                 // Name of the task for display
+  status      WorkflowUserTaskStatus @default(PENDING)
+  assignedTo  String?                // User ID assigned to this task
+  assignee    User?                  @relation(fields: [assignedTo], references: [id])
+  title       String                 // Task title
+  description String?                @db.Text
+  formData    Json?                  // Form schema/data for the task
+  result      Json?                  // Result data after completion
+  dueDate     DateTime?
+  startedAt   DateTime?
+  completedAt DateTime?
+  createdAt   DateTime               @default(now())
+  updatedAt   DateTime               @updatedAt
+
+  @@index([executionId, status])
+  @@index([assignedTo, status])
+  @@index([status, dueDate])
+}
+
+enum WorkflowAlertType {
+  ERROR_RATE
+  SUCCESS_RATE
+  EXECUTION_DURATION
+  EXECUTION_FAILED
+  EXECUTION_COUNT
+}
+
+enum WorkflowAlertSeverity {
+  INFO
+  WARNING
+  CRITICAL
+}
+
+enum WorkflowAlertChannel {
+  EMAIL
+  SLACK
+  WEBHOOK
+}
+
+model WorkflowAlert {
+  id          String                 @id @default(cuid())
+  workflowId  String
+  workflow    Workflow               @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  name        String
+  description String?                @db.Text
+  type        WorkflowAlertType
+  severity    WorkflowAlertSeverity  @default(WARNING)
+  enabled     Boolean                @default(true)
+  
+  // Alert conditions
+  threshold   Float                  // e.g., 80 for 80% error rate, 5000 for 5s duration
+  timeWindow  Int                    // Time window in minutes to evaluate
+  
+  // Notification channels
+  channels    WorkflowAlertChannel[]
+  emailTo     String[]               // Email addresses
+  slackWebhook String?               // Slack webhook URL
+  webhookUrl  String?                // Custom webhook URL
+  
+  // Metadata
+  lastTriggered DateTime?
+  triggerCount  Int                  @default(0)
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+
+  @@index([workflowId, enabled])
+  @@index([enabled, lastTriggered])
+}
+
+model WorkflowPlugin {
+  id        String   @id @default(cuid())
+  pluginId  String
+  tenantId  String
+  config    Json     @default("{}")
+  enabled   Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([pluginId, tenantId])
+  @@index([tenantId])
+  @@index([pluginId])
+}
+
+enum ConversationStatus {
+  OPEN
+  PENDING
+  RESOLVED
+  CLOSED
+}
+
+enum MessageSender {
+  USER
+  AGENT
+  SYSTEM
+  VISITOR
+}
+
+model Conversation {
+  id            String              @id @default(cuid())
+  tenantId      String
+
+  status        ConversationStatus  @default(OPEN)
+  controlMode   ConversationControlMode @default(BOT)
+  assigneeId    String?
+  assignee      User? @relation("ConversationAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  assignedGroupId String?
+  assignedGroup UserGroup? @relation(fields: [assignedGroupId], references: [id], onDelete: SetNull)
+  contactId     String?
+  contact       Contact? @relation("ContactConversations", fields: [contactId], references: [id], onDelete: SetNull)
+  leadId        String?
+  lead          Lead? @relation("LeadConversations", fields: [leadId], references: [id], onDelete: SetNull)
+  dealId        String?
+  deal          Deal? @relation("DealConversations", fields: [dealId], references: [id], onDelete: SetNull)
+  subject       String?
+  createdBy     String?
+  metadata      Json?
+
+  // Identificador do cliente no canal (ex: chatId do Telegram, número do WhatsApp)
+  customerNumber String?
+
+  // Último momento em que uma mensagem foi registrada na conversa
+  lastMessageAt  DateTime?
+
+  // Multi-Agent AI System
+  agentId       String?
+  agent         Agent?              @relation(fields: [agentId], references: [id], onDelete: SetNull)
+
+  messages      Message[]
+  agentSessions AgentSession[]
+  attachments   ChatAttachment[]
+  calendarBookings CalendarBooking[]
+  agentExecutions  AgentExecution[]
+  emailThreads  EmailThread[]
+  sequenceExecutions SalesSequenceExecution[]
+  nextActions NextAction[]
+
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+
+  @@index([tenantId, status])
+  @@index([tenantId, createdAt])
+  @@index([tenantId, customerNumber])
+  @@index([agentId])
+  @@index([tenantId, controlMode, assigneeId, status])
+  @@index([tenantId, assignedGroupId, status])
+  @@index([tenantId, contactId])
+  @@index([tenantId, leadId])
+  @@index([tenantId, dealId])
+}
+
+model Message {
+  id             String         @id @default(cuid())
+  conversationId String
+  conversation   Conversation   @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  tenantId       String
+
+  sender         MessageSender
+  senderId       String?
+  content        String?        @db.Text
+  metadata       Json?
+  providerIdempotencyKey String? @db.VarChar(128)
+
+  attachments    ChatAttachment[]
+
+  createdAt      DateTime       @default(now())
+
+  // Performance optimization indexes (AGENT-402)
+  @@index([conversationId, createdAt(sort: Desc)])  // Optimized message retrieval (replaces old conversationId,createdAt index)
+  @@index([tenantId, sender, createdAt])            // Sender-based queries
+  @@index([tenantId, createdAt])                    // Tenant-based queries (kept)
+  @@unique([tenantId, providerIdempotencyKey])
+}
+
+model ProviderMessageDeliveryEvent {
+  id                String                    @id @default(cuid())
+  tenantId          String
+  tenant            Tenant                    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  provider          SalesIntegrationProvider
+  providerMessageId String                    @db.VarChar(255)
+  deliveryStatus    EmailDeliveryStatus
+  providerStatus    String                    @db.VarChar(80)
+  eventKey          String                    @unique @db.VarChar(128)
+  occurredAt        DateTime
+  payload           Json?
+  createdAt         DateTime                  @default(now())
+
+  @@index([tenantId, provider, providerMessageId, occurredAt], map: "provider_message_delivery_events_lookup_idx")
+  @@map("provider_message_delivery_events")
+}
+
+model AgentSession {
+  id             String         @id @default(cuid())
+  conversationId String
+  conversation   Conversation   @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  tenantId       String
+
+  agentId        String?
+
+  startedAt      DateTime       @default(now())
+  endedAt        DateTime?
+  metadata       Json?
+
+  language       String?        @default("en")
+  context        Json?
+
+  @@index([conversationId, startedAt])
+  @@index([tenantId, startedAt])
+}
+
+model ChatAttachment {
+  id             String        @id @default(cuid())
+  tenantId       String
+
+  conversationId String
+  conversation   Conversation  @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  messageId      String?
+  message        Message?      @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  filename       String
+  url            String
+  mimeType       String?
+  size           Int?
+  metadata       Json?
+
+  createdAt      DateTime      @default(now())
+
+  @@index([conversationId])
+  @@index([messageId])
+  @@index([tenantId, createdAt])
+}
+
+model Service {
+  id          String   @id @default(cuid())
+  tenantId    String
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  name        String
+  description String?  @db.Text
+  durationMin Int      // duration in minutes
+  price       Float
+  active      Boolean  @default(true)
+  bufferMin   Int      @default(0) // minutos entre atendimentos
+  availableFrom  DateTime?
+  availableUntil DateTime?
+
+  availabilityWindows ServiceAvailabilityWindow[]
+  availabilityOverrides ServiceAvailabilityOverride[]
+  calendarBookings CalendarBooking[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([tenantId, name])
+  @@index([tenantId])
+  @@index([tenantId, active])
+}
+
+model InstagramConnection {
+  id        String @id @default(cuid())
+  tenantId  String
+  tenant    Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  // Routing keys for global Meta webhook
+  instagramBusinessAccountId String @db.Text
+  facebookPageId             String? @db.Text
+
+  // Token used to call Graph API on behalf of the connected Page/IG account
+  pageAccessToken            String @db.Text
+
+  webhookUrl String?
+  active     Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([tenantId])
+  @@unique([instagramBusinessAccountId])
+  @@index([tenantId])
+  @@index([tenantId, active])
+}
+
+model TelegramConnection {
+  id          String   @id @default(cuid())
+  tenantId    String
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  // New: Link to specific agent (1 agent = 1 bot)
+  agentId     String?  @unique
+  agent       Agent?   @relation(fields: [agentId], references: [id], onDelete: SetNull)
+
+  botToken    String   @db.Text
+  botUsername String?  // Store bot username for display
+  webhookUrl  String?
+  // Secret token enviado pelo Telegram no header X-Telegram-Bot-Api-Secret-Token
+  // Necessário para validar a autenticidade dos webhooks recebidos (task 4.3).
+  secretToken String?
+  active      Boolean  @default(true)
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Each agent can have one Telegram connection
+  @@index([tenantId])
+  @@index([tenantId, active])
+  @@index([agentId])
+}
+
+model WhatsAppConnection {
+  id                String   @id @default(cuid())
+  tenantId          String
+  tenant            Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  // New: Link to specific agent (1 agent = 1 WhatsApp number)
+  agentId           String?  @unique
+  agent             Agent?   @relation(fields: [agentId], references: [id], onDelete: SetNull)
+
+  accessToken       String   @db.Text
+  phoneNumberId     String   @db.Text
+  phoneNumber       String?  // Display number (e.g., +55 11 99999-9999)
+  businessAccountId String?  @db.Text
+  webhookUrl        String?
+  active            Boolean  @default(true)
+
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  // Each agent can have one WhatsApp connection
+  @@index([tenantId])
+  @@index([tenantId, active])
+  @@index([agentId])
+}
+
+model TwilioWhatsAppConnection {
+  id        String @id @default(cuid())
+  tenantId  String
+  tenant    Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  // New: Link to specific agent (1 agent = 1 Twilio number)
+  agentId    String? @unique
+  agent      Agent?  @relation(fields: [agentId], references: [id], onDelete: SetNull)
+
+  accountSid String? @db.Text
+  authToken  String? @db.Text
+  fromNumber String @db.Text
+
+  webhookUrl String?
+  active     Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Keep tenant index for backward compatibility
+  @@unique([tenantId])
+  @@index([tenantId])
+  @@index([tenantId, active])
+  @@index([agentId])
+}
+
+// Calendar & Scheduling Models
+
+enum CalendarProvider {
+  GOOGLE
+  OUTLOOK
+}
+
+enum CalendarResourceType {
+  PERSON
+  ROOM
+  EQUIPMENT
+  LINE
+}
+
+enum CalendarMode {
+  TENANT   // Usa conexão de calendário do tenant
+  USER     // Usa conexão individual do usuário
+  SHARED   // Recurso compartilhado que pode usar regras próprias no futuro
+}
+
+enum CalendarBookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELED
+}
+
+/// Conexão de calendário em nível de tenant (padrão A)
+model CalendarConnection {
+  id          String           @id @default(cuid())
+  tenantId    String
+  tenant      Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  provider    CalendarProvider
+  accessToken String           @db.Text
+  refreshToken String?
+  expiresAt   DateTime?
+
+  syncChannels CalendarSyncChannel[]
+
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@index([tenantId])
+  @@index([tenantId, provider])
+}
+
+/// Conexão de calendário individual por usuário (cenário B)
+model UserCalendarConnection {
+  id          String           @id @default(cuid())
+  tenantId    String
+  tenant      Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  userId      String
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  provider    CalendarProvider
+  accessToken String           @db.Text
+  refreshToken String?
+  expiresAt   DateTime?
+
+  // Calendário padrão nessa conta (por exemplo, "primary" ou um calendarId específico)
+  primaryCalendarId String?
+
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@unique([tenantId, userId, provider])
+  @@index([tenantId])
+  @@index([tenantId, provider])
+}
+
+/// Recurso de agenda (profissional, sala, linha de banho e tosa, etc.)
+model CalendarResource {
+  id          String               @id @default(cuid())
+  tenantId    String
+  tenant      Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  name        String
+  type        CalendarResourceType
+  calendarMode CalendarMode        @default(TENANT)
+
+  // Identificador do calendário no provedor externo (calendarId). Se nulo, usa calendário padrão.
+  externalCalendarId String?
+
+  // Opcional: vincular recurso a um usuário específico (ex.: médico, personal)
+  userId      String?
+  user        User?                @relation(fields: [userId], references: [id])
+
+  // Capacidade simultânea (ex.: 3 pets na tosa, 1 consulta por vez)
+  capacity    Int                  @default(1)
+
+  // Duração padrão de um atendimento nesse recurso, em minutos (pode ser sobrescrita por serviço)
+  durationDefaultMinutes Int?
+
+  active      Boolean              @default(true)
+
+  bookings    CalendarBooking[]
+
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+
+  @@index([tenantId])
+  @@index([tenantId, active])
+  @@index([tenantId, type])
+}
+
+/// Registro interno de agendamentos vinculados a recursos e serviços
+model CalendarBooking {
+  id          String                @id @default(cuid())
+
+  tenantId    String
+  tenant      Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  resourceId  String
+  resource    CalendarResource      @relation(fields: [resourceId], references: [id])
+
+  serviceId   String?
+  service     Service?              @relation(fields: [serviceId], references: [id])
+
+  conversationId String?
+  conversation   Conversation?      @relation(fields: [conversationId], references: [id])
+
+  // Dados básicos do cliente; ligações com Contact/Lead podem ser adicionadas depois
+  customerName  String?
+  customerEmail String?
+  customerPhone String?
+
+  start       DateTime
+  end         DateTime
+
+  status      CalendarBookingStatus @default(CONFIRMED)
+
+  // ID do evento no provedor externo (Google/Outlook)
+  providerEventId String?
+
+  // Two-way sync fields
+  providerEventEtag     String?   // ETag do Google para detectar conflitos
+  providerEventSequence Int?      // Sequence number do Google
+  providerUpdatedAt     DateTime? // Última atualização no provedor externo
+  contentHash           String?   // Hash do conteúdo para detectar mudanças
+  lastSyncedAt          DateTime? // Última sincronização bem-sucedida
+  syncStatus            String    @default("synced") // synced, pending, conflict, error
+
+  metadata    Json?
+
+  conflicts   CalendarSyncConflict[]
+
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
+
+  @@index([tenantId, start])
+  @@index([tenantId, resourceId, start])
+  @@index([tenantId, conversationId])
+  @@index([providerEventId])
+  @@index([syncStatus])
+}
+
+/// Canal de sincronização do Google Calendar (watch channel)
+model CalendarSyncChannel {
+  id                    String   @id @default(cuid())
+  tenantId              String
+  tenant                Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  calendarConnectionId  String
+  connection            CalendarConnection @relation(fields: [calendarConnectionId], references: [id], onDelete: Cascade)
+  
+  calendarId            String   // "primary" ou ID específico
+  resourceId            String   // ID do recurso retornado pelo Google
+  channelId             String   // UUID gerado por nós
+  expiration            DateTime // Quando o canal expira
+  syncToken             String?  // Token para sync incremental
+  active                Boolean  @default(true)
+  
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+  
+  @@unique([calendarConnectionId, calendarId])
+  @@index([tenantId])
+  @@index([channelId])
+  @@index([expiration])
+}
+
+/// Conflitos de sincronização para resolução manual ou automática
+model CalendarSyncConflict {
+  id          String   @id @default(cuid())
+  tenantId    String
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  bookingId   String
+  booking     CalendarBooking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  
+  conflictType String  // "concurrent_update", "deleted_externally", "created_externally"
+  localData    Json    // Estado local
+  remoteData   Json    // Estado remoto
+  resolution   String? // "local_wins", "remote_wins", "merged", "manual"
+  resolvedAt   DateTime?
+  
+  createdAt    DateTime @default(now())
+  
+  @@index([tenantId])
+  @@index([bookingId])
+  @@index([createdAt])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  
+  type      NotificationType
+  title     String
+  message   String
+  metadata  Json?    // Dados adicionais específicos do tipo
+  
+  read      Boolean  @default(false)
+  readAt    DateTime?
+  
+  actionUrl String?  // URL para ação relacionada
+  
+  createdAt DateTime @default(now())
+  
+  @@index([tenantId])
+  @@index([userId])
+  @@index([read])
+  @@index([createdAt])
+}
+
+enum NotificationType {
+  BOOKING_CREATED
+  BOOKING_UPDATED
+  BOOKING_CANCELED
+  HANDOVER_REQUESTED
+  HANDOVER_ACCEPTED
+  HANDOVER_COMPLETED
+  JOB_FAILED
+}
+
+enum JobStatus {
+  QUEUED
+  RUNNING
+  SUCCESS
+  FAILED
+}
+
+model Job {
+  id          String    @id @default(cuid())
+  tenantId    String
+  tenant      Tenant    @relation(fields: [tenantId], references: [id])
+  type        String
+  status      JobStatus @default(QUEUED)
+  payload     Json
+  result      Json?
+  error       String?
+  progress    Int?      // percentage 0-100
+  createdBy   String?
+  startedAt   DateTime?
+  finishedAt  DateTime?
+  retryOfId   String?
+  retryParent Job?      @relation("JobRetries", fields: [retryOfId], references: [id])
+  retries     Job[]     @relation("JobRetries")
+  deadLetters DeadLetterJob[] @relation("JobDeadLetters")
+  attempt     Int       @default(1)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([tenantId, status])
+  @@index([type, status])
+}
+
+model DeadLetterJob {
+  id         String   @id @default(cuid())
+  tenantId   String
+  tenant     Tenant   @relation(fields: [tenantId], references: [id])
+  jobId      String
+  job        Job?     @relation("JobDeadLetters", fields: [jobId], references: [id])
+  type       String
+  payload    Json
+  attempt    Int
+  error      String
+  handled    Boolean  @default(false)
+  handledAt  DateTime?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([tenantId, handled])
+  @@index([type])
+}
+
+// Custom Roles and Permissions System
+model CustomRole {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  tenantId    String
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  permissions RolePermission[]
+  users       UserCustomRole[]
+  groups      UserGroupRole[]
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@unique([tenantId, name])
+  @@index([tenantId])
+}
+
+model Permission {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  category    String   // e.g., "bookings", "users", "services", "reports"
+  
+  roles       RolePermission[]
+  
+  createdAt   DateTime @default(now())
+}
+
+model RolePermission {
+  id           String      @id @default(cuid())
+  roleId       String
+  role         CustomRole  @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permissionId String
+  permission   Permission  @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+  
+  createdAt    DateTime    @default(now())
+  
+  @@unique([roleId, permissionId])
+  @@index([roleId])
+  @@index([permissionId])
+}
+
+model UserCustomRole {
+  id        String      @id @default(cuid())
+  userId    String
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  roleId    String
+  role      CustomRole  @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  
+  createdAt DateTime    @default(now())
+  
+  @@unique([userId, roleId])
+  @@index([userId])
+  @@index([roleId])
+}
+
+model Email {
+  id        String    @id @default(cuid())
+  to        String
+  subject   String
+  body      String    @db.Text
+  status    String    @default("SENT")
+  cc        String?
+  bcc       String?
+  leadId    String?
+  lead      Lead?     @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  dealId    String?
+  deal      Deal?     @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  tenantId  String
+  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  sentBy    String?
+  sentAt    DateTime  @default(now())
+  openedAt  DateTime?
+  clickedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  
+  @@index([tenantId])
+  @@index([leadId])
+  @@index([dealId])
+  @@index([sentAt])
+}
+
+model EmailMailbox {
+  id             String            @id @default(cuid())
+  tenantId       String
+  tenant         Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider       EmailMailboxProvider
+  email          String
+  accessToken    String            @db.Text
+  refreshToken   String?           @db.Text
+  expiresAt      DateTime?
+  scopes         String[]
+  syncStatus     MailboxSyncStatus @default(ACTIVE)
+  syncCursor     String?           @db.Text
+  lastSyncedAt   DateTime?
+  lastSyncError  String?           @db.Text
+  disconnectedAt DateTime?
+  threads        EmailThread[]
+  messages       EmailMessage[]
+  sequenceRuns   SalesSequenceExecution[]
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  @@unique([tenantId, provider, email])
+  @@index([tenantId, userId, syncStatus])
+  @@index([provider, syncStatus, lastSyncedAt])
+}
+
+model EmailThread {
+  id                String        @id @default(cuid())
+  tenantId          String
+  tenant            Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  mailboxId         String
+  mailbox           EmailMailbox  @relation(fields: [mailboxId], references: [id], onDelete: Cascade)
+  externalThreadId  String
+  subject           String?
+  participants      Json?
+  lastMessageAt     DateTime?
+  associationStatus String        @default("UNLINKED")
+  contactId         String?
+  contact           Contact?      @relation("ContactEmailThreads", fields: [contactId], references: [id], onDelete: SetNull)
+  leadId            String?
+  lead              Lead?         @relation("LeadEmailThreads", fields: [leadId], references: [id], onDelete: SetNull)
+  dealId            String?
+  deal              Deal?         @relation("DealEmailThreads", fields: [dealId], references: [id], onDelete: SetNull)
+  conversationId    String?
+  conversation      Conversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  messages          EmailMessage[]
+  sequenceRuns      SalesSequenceExecution[]
+  nextActions       NextAction[]
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  @@unique([mailboxId, externalThreadId])
+  @@index([tenantId, mailboxId, lastMessageAt])
+  @@index([tenantId, contactId])
+  @@index([tenantId, leadId])
+  @@index([tenantId, dealId])
+  @@index([tenantId, associationStatus])
+}
+
+model EmailMessage {
+  id                String              @id @default(cuid())
+  tenantId          String
+  tenant            Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  mailboxId         String
+  mailbox           EmailMailbox        @relation(fields: [mailboxId], references: [id], onDelete: Cascade)
+  threadId          String
+  thread            EmailThread         @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  providerMessageId String
+  direction         EmailDirection
+  deliveryStatus    EmailDeliveryStatus @default(RECEIVED)
+  fromEmail         String
+  toEmails          Json
+  ccEmails          Json?
+  subject           String?
+  textBody          String?             @db.Text
+  htmlBody          String?             @db.Text
+  sentAt            DateTime?
+  receivedAt        DateTime?
+  providerMetadata  Json?
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+
+  @@unique([mailboxId, providerMessageId])
+  @@index([tenantId, threadId, sentAt])
+  @@index([tenantId, deliveryStatus, createdAt])
+}
+
+model EmailRecipientSuppression {
+  id             String                           @id @default(cuid())
+  tenantId       String                           @map("tenant_id")
+  tenant         Tenant                           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  normalizedEmail String                          @map("normalized_email") @db.VarChar(320)
+  reason         EmailRecipientSuppressionReason @default(OPT_OUT)
+  sourceMessageId String?                         @map("source_message_id") @db.VarChar(255)
+  suppressedAt   DateTime                         @default(now()) @map("suppressed_at")
+  createdAt      DateTime                         @default(now()) @map("created_at")
+  updatedAt      DateTime                         @updatedAt @map("updated_at")
+
+  @@unique([tenantId, normalizedEmail])
+  @@index([tenantId, suppressedAt])
+  @@map("email_recipient_suppressions")
+}
+
+model SalesSequence {
+  id          String              @id @default(cuid())
+  tenantId    String
+  tenant      Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  name        String
+  description String?             @db.Text
+  status      SalesSequenceStatus @default(DRAFT)
+  definition  Json
+  ownerId     String?
+  owner       User?               @relation("SalesSequenceOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  createdById String
+  createdBy   User                @relation("SalesSequenceCreator", fields: [createdById], references: [id])
+  executions  SalesSequenceExecution[]
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  @@index([tenantId, status])
+  @@index([tenantId, ownerId])
+}
+
+model SalesSequenceExecution {
+  id                 String                 @id @default(cuid())
+  tenantId           String
+  tenant             Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  sequenceId         String
+  sequence           SalesSequence          @relation(fields: [sequenceId], references: [id], onDelete: Cascade)
+  status             SalesSequenceRunStatus @default(RUNNING)
+  ownerId            String?
+  owner              User?                  @relation("SalesSequenceRunOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  mailboxId          String?
+  mailbox            EmailMailbox?          @relation(fields: [mailboxId], references: [id], onDelete: SetNull)
+  threadId           String?
+  thread             EmailThread?           @relation(fields: [threadId], references: [id], onDelete: SetNull)
+  conversationId     String?
+  conversation       Conversation?           @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  leadId             String?
+  lead               Lead?                  @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  dealId             String?
+  deal               Deal?                  @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  temporalWorkflowId String?                @unique
+  idempotencyKey     String                 @unique
+  currentStepId      String?
+  nextRunAt          DateTime?
+  stopReason         String?
+  input              Json?
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+  completedAt        DateTime?
+
+  @@index([tenantId, status, nextRunAt])
+  @@index([sequenceId, status])
+  @@index([tenantId, leadId, status])
+  @@index([tenantId, dealId, status])
+}
+
+model NextAction {
+  id             String           @id @default(cuid())
+  tenantId       String
+  tenant         Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  sourceKey      String
+  sourceType     String
+  sourceId       String
+  title          String
+  description    String?          @db.Text
+  status         NextActionStatus @default(OPEN)
+  priority       Int              @default(0)
+  priorityReason Json?
+  dueAt          DateTime?
+  assigneeId     String?
+  assignee       User?            @relation("NextActionAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  assignedGroupId String?
+  assignedGroup UserGroup? @relation("NextActionGroup", fields: [assignedGroupId], references: [id], onDelete: SetNull)
+  contactId      String?
+  contact        Contact?         @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  leadId         String?
+  lead           Lead?            @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  dealId         String?
+  deal           Deal?            @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  conversationId String?
+  conversation   Conversation?    @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  threadId       String?
+  thread         EmailThread?     @relation(fields: [threadId], references: [id], onDelete: SetNull)
+  snoozedUntil   DateTime?
+  completedAt    DateTime?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  @@unique([tenantId, sourceKey])
+  @@index([tenantId, assigneeId, status, dueAt, priority])
+  @@index([tenantId, assignedGroupId, status, dueAt, priority])
+  @@index([tenantId, status, dueAt, priority])
+  @@index([tenantId, leadId])
+  @@index([tenantId, dealId])
+}
+
+// Enterprise Features: Audit Logs (WF-802)
+enum AuditLogSeverity {
+  INFO
+  WARNING
+  ERROR
+  CRITICAL
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  tenantId    String
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  
+  action      String
+  entityType  String
+  entityId    String?
+  
+  severity    AuditLogSeverity @default(INFO)
+  
+  metadata    Json?
+  ipAddress   String?
+  userAgent   String?
+  
+  // Compliance flags
+  gdprRelevant Boolean @default(false)
+  soc2Relevant Boolean @default(false)
+  
+  // Retention
+  expiresAt   DateTime?
+  
+  timestamp   DateTime @default(now())
+  
+  @@index([tenantId])
+  @@index([userId])
+  @@index([timestamp])
+  @@index([action])
+  @@index([entityType])
+  @@index([severity])
+  @@index([expiresAt])
+  @@index([tenantId, timestamp])
+  @@index([gdprRelevant])
+  @@index([soc2Relevant])
+}
+
+// Audit Log Retention Policy (WF-802)
+model AuditLogRetentionPolicy {
+  id              String   @id @default(cuid())
+  tenantId        String   @unique
+  tenant          Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  defaultRetentionDays Int @default(90)
+  gdprRetentionDays    Int @default(365)
+  soc2RetentionDays    Int @default(2555) // 7 years
+  
+  autoDeleteEnabled    Boolean @default(false)
+  policyVersion        String?  @map("policy_version") @db.VarChar(80)
+  approvalReference    String?  @map("approval_reference") @db.VarChar(255)
+  approvedBy           String?  @map("approved_by") @db.VarChar(255)
+  approvedAt           DateTime? @map("approved_at") @db.Timestamptz(6)
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  @@index([tenantId])
+}
+
+// Encryption Key Management (WF-803)
+model EncryptionKey {
+  id          String    @id @default(cuid())
+  version     Int       @unique
+  keyHash     String    // SHA-256 hash of key ID (not the key itself)
+  isActive    Boolean   @default(true)
+  rotatedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  
+  @@index([isActive, version])
+}
+
+// Enterprise Features: Resource-level Permissions
+model ResourcePermission {
+  id           String    @id @default(cuid())
+  tenantId     String
+  tenant       Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  resourceType String
+  resourceId   String
+  
+  userId       String?
+  user         User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userGroupId  String?
+  userGroup    UserGroup? @relation(fields: [userGroupId], references: [id], onDelete: Cascade)
+  
+  permission   String
+  
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  
+  @@index([tenantId])
+  @@index([resourceType, resourceId])
+  @@index([userId])
+  @@index([userGroupId])
+  @@unique([tenantId, resourceType, resourceId, userId, permission])
+}
+
+// SSO/SAML Integration (WF-801)
+enum SSOProviderType {
+  SAML
+  OAUTH2
+  OIDC
+  GOOGLE
+  AZURE_AD
+  OKTA
+}
+
+model SSOProvider {
+  id          String   @id @default(cuid())
+  tenantId    String
+  tenant      Tenant   @relation(fields: [tenantId], references: [id])
+  
+  provider    SSOProviderType
+  name        String
+  enabled     Boolean  @default(true)
+  
+  // SAML config
+  entryPoint  String?
+  issuer      String?
+  cert        String?  @db.Text
+  
+  // OAuth2 config
+  clientId    String?
+  clientSecret String? @db.Text
+  authorizationURL String?
+  tokenURL    String?
+  
+  // JIT Provisioning
+  jitEnabled  Boolean  @default(false)
+  defaultRole UserRole @default(MEMBER)
+  roleMapping Json?
+  
+  sessions    SSOSession[]
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@unique([tenantId, provider])
+  @@index([tenantId, enabled])
+}
+
+model SSOSession {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  providerId  String
+  provider    SSOProvider @relation(fields: [providerId], references: [id])
+  
+  sessionId   String   @unique
+  nameId      String?
+  attributes  Json?
+  
+  createdAt   DateTime @default(now())
+  expiresAt   DateTime
+  
+  @@index([userId])
+  @@index([sessionId])
+}
+
+// WF-805: Advanced RBAC - Workflow Ownership & Sharing
+model WorkflowOwnership {
+  id          String   @id @default(cuid())
+  workflowId  String
+  workflow    Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  
+  ownerId     String
+  owner       User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  
+  tenantId    String
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  createdAt   DateTime @default(now())
+  
+  @@unique([workflowId])
+  @@index([ownerId])
+  @@index([tenantId])
+}
+
+enum WorkflowSharePermission {
+  VIEW
+  EDIT
+  EXECUTE
+  MANAGE
+}
+
+model WorkflowShare {
+  id          String   @id @default(cuid())
+  workflowId  String
+  workflow    Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  
+  // Pode ser compartilhado com usuário ou grupo
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  userGroupId String?
+  userGroup   UserGroup? @relation(fields: [userGroupId], references: [id], onDelete: Cascade)
+  
+  permission  WorkflowSharePermission
+  
+  tenantId    String
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  sharedBy    String
+  sharedByUser User   @relation("SharedByUser", fields: [sharedBy], references: [id])
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@index([workflowId])
+  @@index([userId])
+  @@index([userGroupId])
+  @@index([tenantId])
+  @@unique([workflowId, userId, permission])
+  @@unique([workflowId, userGroupId, permission])
+}
+
+// WF-805: Advanced RBAC - API Key Management
+enum ApiKeyScope {
+  READ
+  WRITE
+  EXECUTE
+  ADMIN
+}
+
+model ApiKey {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  
+  // Key hash (never store plain key)
+  keyHash     String   @unique
+  keyPrefix   String   // First 8 chars for identification (e.g., "ff_live_")
+  
+  tenantId    String
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  scopes      ApiKeyScope[]
+  
+  // Resource restrictions (optional)
+  allowedResources Json? // { "workflows": ["id1", "id2"], "pipelines": ["id3"] }
+  
+  // IP whitelist (optional)
+  ipWhitelist String[] // ["192.168.1.1", "10.0.0.0/8"]
+  
+  // Rate limiting
+  rateLimit   Int?     // requests per minute
+  
+  lastUsedAt  DateTime?
+  expiresAt   DateTime?
+  
+  isActive    Boolean  @default(true)
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@index([tenantId])
+  @@index([userId])
+  @@index([keyHash])
+  @@index([isActive])
+  @@index([expiresAt])
+}
+
+// NextAuth.js - Login attempt tracking for rate limiting
+model LoginAttempt {
+  id        String   @id @default(cuid())
+  email     String
+  ip        String
+  userAgent String?
+  success   Boolean
+  createdAt DateTime @default(now())
+
+  @@index([email, createdAt])
+  @@index([ip, createdAt])
+}
+
+// Multi-Agent AI System
+
+enum AgentStatus {
+  DRAFT
+  ACTIVE
+  INACTIVE
+}
+
+enum ModelType {
+  GENERAL_PURPOSE
+  CONDENSED
+  CODE_SPECIALIST
+  VISION
+  REASONING
+}
+
+enum ModelSize {
+  XS
+  S
+  M
+  L
+  XL
+}
+
+enum AgentVariableType {
+  TEXT
+  TEXTAREA
+  FILE
+  API_URL
+  API_KEY
+  DB_CONNECTION
+  WEBHOOK_URL
+  SECRET
+}
+
+enum AgentPublishStatus {
+  PRIVATE
+  PENDING_REVIEW
+  PUBLISHED
+  REJECTED
+  FEATURED
+}
+
+enum AgentToolType {
+  DATABASE
+  FILE
+  WIKI
+  WEB_SEARCH
+  EMAIL
+  WEBHOOK
+  WORKFLOW
+  CRM_ACTION
+  CALENDAR
+  CUSTOM
+  API
+}
+
+enum OAuthProvider {
+  GOOGLE
+  MICROSOFT
+}
+
+enum EmailMailboxProvider {
+  GOOGLE
+  MICROSOFT
+  LOCAL
+}
+
+enum SalesIntegrationProvider {
+  GMAIL
+  MICROSOFT_365
+  META_WHATSAPP
+  TWILIO_WHATSAPP
+}
+
+enum ProviderEnvironment {
+  DEVELOPMENT
+  STAGING
+  PRODUCTION
+}
+
+model ProviderEnvironmentReadiness {
+  id                      String                    @id @default(cuid())
+  provider                SalesIntegrationProvider
+  environment             ProviderEnvironment
+  accepted                Boolean                   @default(false)
+  acceptanceVersion       String?                   @db.VarChar(80)
+  evidenceReference       String?                   @db.VarChar(500)
+  authorizedScopes        String[]                  @default([])
+  configurationVerifiedAt DateTime?
+  connectionVerifiedAt    DateTime?
+  acceptedByUserId        String?
+  acceptedAt              DateTime?
+  blockedReason           String?                   @db.VarChar(500)
+  audits                  ProviderReadinessAudit[]
+  createdAt               DateTime                  @default(now())
+  updatedAt               DateTime                  @updatedAt
+
+  @@unique([provider, environment])
+  @@index([environment, accepted])
+  @@map("provider_environment_readiness")
+}
+
+model ProviderReadinessAudit {
+  id          String                        @id @default(cuid())
+  provider    SalesIntegrationProvider
+  environment ProviderEnvironment
+  readiness  ProviderEnvironmentReadiness @relation(fields: [provider, environment], references: [provider, environment], onDelete: Cascade)
+  actorUserId String
+  beforeState Json?
+  afterState  Json
+  createdAt   DateTime                      @default(now())
+
+  @@index([provider, environment, createdAt])
+  @@index([actorUserId, createdAt])
+  @@map("provider_readiness_audits")
+}
+
+model TenantProviderActivation {
+  id                String                    @id @default(cuid())
+  tenantId          String
+  tenant            Tenant                    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  provider          SalesIntegrationProvider
+  syncEnabled       Boolean                   @default(false)
+  sendEnabled       Boolean                   @default(false)
+  sequencesEnabled  Boolean                   @default(false)
+  enabledByUserId   String?
+  acceptanceVersion String?                   @db.VarChar(80)
+  createdAt         DateTime                  @default(now())
+  updatedAt         DateTime                  @updatedAt
+  audits            ProviderActivationAudit[]
+
+  @@unique([tenantId, provider])
+  @@index([provider, syncEnabled, sendEnabled, sequencesEnabled])
+  @@map("tenant_provider_activations")
+}
+
+model ProviderActivationAudit {
+  id           String                    @id @default(cuid())
+  tenantId     String
+  tenant       Tenant                    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  activationId String?
+  activation   TenantProviderActivation? @relation(fields: [activationId], references: [id], onDelete: SetNull)
+  actorUserId  String
+  provider     SalesIntegrationProvider
+  environment  ProviderEnvironment?
+  beforeState  Json?
+  afterState   Json
+  createdAt    DateTime                  @default(now())
+
+  @@index([tenantId, provider, createdAt])
+  @@index([actorUserId, createdAt])
+  @@map("provider_activation_audits")
+}
+
+model OAuthConnection {
+  id            String        @id @default(cuid())
+  tenantId      String
+  tenant        Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  provider      OAuthProvider
+  label         String?
+  email         String?
+  accessToken   String        @db.Text
+  refreshToken  String?       @db.Text
+  expiresAt     DateTime?
+  scopes        String[]
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@unique([tenantId, provider, email])
+  @@index([tenantId])
+  @@index([tenantId, provider])
+}
+
+enum KnowledgeBaseType {
+  FILE
+  URL
+  TEXT
+  DATABASE
+}
+
+enum EmbeddingStatus {
+  PENDING
+  PROCESSING
+  READY
+  FAILED
+}
+
+enum AgentExecutionStatus {
+  SUCCESS
+  FAILED
+  HANDOVER
+}
+
+model Agent {
+  id            String        @id @default(cuid())
+  tenantId      String
+  tenant        Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  name          String
+  description   String?
+  avatar        String?
+  status        AgentStatus   @default(DRAFT)
+
+  // LLM Configuration
+  modelType      ModelType          @default(GENERAL_PURPOSE)
+  modelSize      ModelSize          @default(M)
+  temperature    Float              @default(0.7)
+  maxTokens      Int                @default(2048)
+  systemPrompt   String             @db.Text
+
+  // Marketplace publishing (new)
+  publishStatus  AgentPublishStatus @default(PRIVATE)
+  publishedAt    DateTime?
+  templateId     String?            // If installed from marketplace, reference to source agent
+
+  // Personality
+  personality   Json?         // { tone, temperament, language }
+
+  // Routing
+  channels      Json?         // string[] e.g. ["telegram", "whatsapp", "inbox"]
+  routingRules  Json?         // { keywords?: string[], patterns?: string[], intents?: string[] }
+  priority      Int           @default(0)
+  isDefault     Boolean       @default(false)
+
+  // Relations
+  tools           AgentTool[]
+  knowledgeBases  AgentKnowledgeBase[]
+  executions      AgentExecution[]
+  conversations   Conversation[]
+  variables       AgentVariable[]
+  tokenUsageLogs  TokenUsageLog[]
+  
+  // Channel connections (1 agent = 1 connection per channel type)
+  telegramConnection   TelegramConnection?
+  whatsAppConnection   WhatsAppConnection?
+  twilioWhatsAppConnection TwilioWhatsAppConnection?
+
+  createdBy     String
+  creator       User          @relation("AgentCreator", fields: [createdBy], references: [id])
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([tenantId])
+  @@index([tenantId, status])
+  @@index([tenantId, isDefault])
+  @@index([tenantId, publishStatus])
+  // Performance optimization indexes (AGENT-402)
+  @@index([tenantId, status, isDefault])   // Default agent lookup
+  @@index([tenantId, status, priority])    // Priority routing
+  @@index([publishStatus, createdAt])      // Marketplace search
+}
+
+model AgentTool {
+  id          String        @id @default(cuid())
+  agentId     String
+  agent       Agent         @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  type        AgentToolType
+  name        String
+  description String?
+  config      Json          @default("{}")
+  enabled     Boolean       @default(true)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([agentId])
+}
+
+model AgentKnowledgeBase {
+  id              String          @id @default(cuid())
+  agentId         String
+  agent           Agent           @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  tenantId        String
+  tenant          Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  name            String
+  type            KnowledgeBaseType
+  sourceUrl       String?
+  content         String?         @db.Text
+  fileSize        Int?
+  mimeType        String?
+  embeddingStatus EmbeddingStatus @default(PENDING)
+  metadata        Json?
+
+  chunks          KnowledgeChunk[]
+
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  @@index([agentId])
+  @@index([tenantId])
+  @@index([embeddingStatus])
+}
+
+model KnowledgeChunk {
+  id                String             @id @default(cuid())
+  knowledgeBaseId   String
+  knowledgeBase     AgentKnowledgeBase @relation(fields: [knowledgeBaseId], references: [id], onDelete: Cascade)
+  content           String             @db.Text
+  chunkIndex        Int
+  tokenCount        Int?
+  metadata          Json?
+  createdAt         DateTime           @default(now())
+
+  @@index([knowledgeBaseId])
+}
+
+model AgentExecution {
+  id              String                @id @default(cuid())
+  agentId         String
+  agent           Agent                 @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  conversationId  String?
+  conversation    Conversation?         @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  tenantId        String
+  tenant          Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  status          AgentExecutionStatus
+  tokensUsed      Int?
+  toolCalls       Json?
+  duration        Int?                  // milliseconds
+  error           String?
+  createdAt       DateTime              @default(now())
+
+  @@index([agentId])
+  @@index([tenantId])
+  @@index([conversationId])
+  @@index([createdAt])
+  // Performance optimization indexes (AGENT-402)
+  @@index([tenantId, agentId, createdAt(sort: Desc)])  // Analytics queries
+  @@index([tenantId, status, createdAt])               // Status filtering
+}
+
+// ─── Marketplace: Model Mapping ─────────────────────────────────────────────
+
+model ModelMapping {
+  id         String    @id @default(cuid())
+  modelType  ModelType
+  modelSize  ModelSize
+  provider   String    // "OPENAI", "ANTHROPIC", "OLLAMA"
+  model      String    // "gpt-4o", "claude-sonnet-4-5-20250929"
+  label      String    // Friendly name: "GPT-4o (Medium)"
+  isDefault  Boolean   @default(false)
+  enabled    Boolean   @default(true)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@unique([modelType, modelSize, provider])
+  @@index([modelType, modelSize])
+}
+
+// ─── Marketplace: Provider Credentials ──────────────────────────────────────
+
+model ProviderCredential {
+  id         String   @id @default(cuid())
+  provider   String   @unique // "OPENAI", "ANTHROPIC", "OLLAMA"
+  apiKey     String   // Encrypted
+  baseUrl    String?  // For Ollama or custom endpoints
+  isDefault  Boolean  @default(false)
+  enabled    Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+// ─── Marketplace: Agent Variables ───────────────────────────────────────────
+
+model AgentVariable {
+  id           String            @id @default(cuid())
+  agentId      String
+  agent        Agent             @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  key          String            // "companyName", "apiEndpoint"
+  label        String            // "Company Name"
+  description  String?
+  type         AgentVariableType
+  required     Boolean           @default(true)
+  placeholder  String?
+  defaultValue String?
+  value        String?           // Filled by user (encrypted if sensitive)
+  sortOrder    Int               @default(0)
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  @@unique([agentId, key])
+  @@index([agentId])
+}
+
+// ─── Cost Tracking & Budget Management ─────────────────────────────────────
+
+enum BudgetStatus {
+  ACTIVE
+  EXCEEDED
+  PAUSED
+}
+
+enum LLMProvider {
+  OPENAI
+  ANTHROPIC
+  GOOGLE
+  OLLAMA
+  CUSTOM
+}
+
+model CostBudget {
+  id          String       @id @default(cuid())
+  tenantId    String
+  tenant      Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  periodStart DateTime
+  periodEnd   DateTime
+  limitUsd    Float        // Budget limit in USD
+  usedUsd     Float        @default(0)
+  alertAt     Float        // Alert threshold (0.8 = 80%)
+  status      BudgetStatus @default(ACTIVE)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([tenantId, periodStart])
+  @@index([tenantId, status])
+}
+
+model TokenUsageLog {
+  id            String      @id @default(cuid())
+  tenantId      String
+  tenant        Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  agentId       String?
+  agent         Agent?      @relation(fields: [agentId], references: [id], onDelete: SetNull)
+  provider      LLMProvider
+  model         String      // "gpt-4", "claude-3-opus", etc
+  inputTokens   Int
+  outputTokens  Int
+  totalTokens   Int
+  costUsd       Float       // Calculated cost in USD
+  executionId   String?     // Optional: link to AgentExecution
+  metadata      Json?       // Additional context
+  createdAt     DateTime    @default(now())
+
+  @@index([tenantId, createdAt])
+  @@index([agentId, createdAt])
+  @@index([provider, createdAt])
+}
+
+model EmailTemplate {
+  id        String   @id @default(cuid())
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  name      String
+  subject   String
+  htmlBody  String
+  variables Json?    // Array of variable names expected by the template, e.g. ["name", "company"]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([tenantId, name])
+  @@index([tenantId])
+}

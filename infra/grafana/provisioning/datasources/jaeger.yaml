@@ -1,0 +1,24 @@
+apiVersion: 1
+
+datasources:
+  - name: Jaeger
+    type: jaeger
+    access: proxy
+    url: http://jaeger:16686
+    uid: jaeger-ds
+    isDefault: true
+    editable: true
+    jsonData:
+      tracesToLogsV2:
+        datasourceUid: 'loki-ds'
+        spanStartTimeShift: '-1h'
+        spanEndTimeShift: '1h'
+        filterByTraceID: true
+        filterBySpanID: true
+      tracesToMetrics:
+        datasourceUid: 'prometheus-ds'
+      nodeGraph:
+        enabled: true
+      # Search settings
+      timeoutSeconds: 30
+      queryTimeout: 30s

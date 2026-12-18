@@ -1,0 +1,44 @@
+### Google Calendar Two-Way Sync - Setup Watch Channel
+### Use este arquivo com REST Client (VS Code) ou Postman
+
+@baseUrl = https://a3de812c9707.ngrok-free.app
+@tenantId = cmi35x3230000xnepebk81iap
+
+### 1. Listar conexões do Google Calendar (para obter connectionId)
+### Execute esta query no Prisma Studio:
+### SELECT id, provider, "createdAt" FROM "CalendarConnection" 
+### WHERE "tenantId" = 'cmi35x3230000xnepebk81iap' AND provider = 'GOOGLE';
+
+### 2. Criar Watch Channel
+### IMPORTANTE: Substitua CONNECTION_ID_AQUI pelo ID obtido acima
+POST {{baseUrl}}/trpc/calendar.createSyncChannel
+Content-Type: application/json
+
+{
+  "connectionId": "CONNECTION_ID_AQUI",
+  "calendarId": "primary"
+}
+
+### 3. Verificar canais criados
+### Execute esta query no Prisma Studio:
+### SELECT "channelId", "resourceId", expiration, active 
+### FROM "CalendarSyncChannel" 
+### WHERE "tenantId" = 'cmi35x3230000xnepebk81iap';
+
+### 4. Sincronizar manualmente (opcional)
+POST {{baseUrl}}/trpc/calendar.syncFromGoogle
+Content-Type: application/json
+
+{
+  "connectionId": "CONNECTION_ID_AQUI",
+  "calendarId": "primary"
+}
+
+### 5. Listar conflitos (se houver)
+GET {{baseUrl}}/trpc/calendar.getSyncConflicts?resolved=false
+
+### 6. Renovar canais (forçar renovação manual)
+POST {{baseUrl}}/trpc/calendar.renewSyncChannels
+Content-Type: application/json
+
+{}
