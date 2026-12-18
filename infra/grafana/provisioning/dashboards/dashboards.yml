@@ -1,0 +1,17 @@
+# Grafana Dashboard Provisioning Configuration
+# Auto-loads dashboards from /var/lib/grafana/dashboards
+
+apiVersion: 1
+
+providers:
+  # FlowForge Dashboards
+  - name: 'FlowForge'
+    orgId: 1
+    folder: 'FlowForge'
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 10
+    allowUiUpdates: true
+    options:
+      path: /var/lib/grafana/dashboards
+      foldersFromFilesStructure: true

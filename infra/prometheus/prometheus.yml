@@ -1,0 +1,180 @@
+# Prometheus Configuration for FlowForge
+
+global:
+  scrape_interval: 15s      # Scrape targets every 15 seconds
+  evaluation_interval: 15s  # Evaluate rules every 15 seconds
+  scrape_timeout: 10s       # Scrape timeout after 10 seconds
+
+  # Attach these labels to all metrics
+  external_labels:
+    cluster: 'flowforge-dev'
+    environment: 'development'
+
+# Alerting configuration (requires Alertmanager)
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+            - 'alertmanager:9093'
+
+# Load alert rules
+rule_files:
+  - '/etc/prometheus/alerts/*.yml'
+
+# Scrape configurations
+scrape_configs:
+  # ──────────────────────────────────────────────────────────────────
+  # FlowForge API - OpenTelemetry Business Metrics
+  # ──────────────────────────────────────────────────────────────────
+  # Custom business metrics (workflows, agents, tools, CRM)
+  - job_name: 'flowforge-api-otel'
+    static_configs:
+      - targets: ['host.docker.internal:9464']
+    scrape_interval: 10s
+    metrics_path: '/metrics'
+    honor_labels: true
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
+        replacement: 'flowforge-api'
+
+  # ──────────────────────────────────────────────────────────────────
+  # FlowForge API - HTTP Metrics
+  # ──────────────────────────────────────────────────────────────────
+  # HTTP request metrics (prom-client)
+  - job_name: 'flowforge-api-http'
+    static_configs:
+      - targets: ['host.docker.internal:3006']
+    scrape_interval: 10s
+    metrics_path: '/metrics'
+    honor_labels: true
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
+        replacement: 'flowforge-api'
+
+  # Temporal VM is scheduled and may be offline outside its approved window.
+  # Scrape failures for this target are excluded from generic alerts; an
+  # expected-window signal must be configured before alerting on VM downtime.
+  - job_name: 'flowforge-temporal-worker'
+    static_configs:
+      - targets: ['host.docker.internal:3009']
+    scrape_interval: 15s
+    metrics_path: '/metrics'
+    honor_labels: true
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
+        replacement: 'flowforge-temporal-worker'
+
+  # Temporal Server scrape for the local compose service. A staging VM is
+  # scheduled and may be offline outside its approved window; do not infer an
+  # incident from `up == 0` until a schedule-aware expected-window signal exists.
+  - job_name: 'flowforge-temporal-server'
+    static_configs:
+      - targets: ['temporal:8000']
+    scrape_interval: 15s
+    metrics_path: '/metrics'
+    honor_labels: true
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
+        replacement: 'flowforge-temporal-server'
+
+  # Local Web process liveness/uptime. Staging Cloud Run scraping needs an
+  # authenticated target and is intentionally not configured by this dev file.
+  - job_name: 'flowforge-web'
+    static_configs:
+      - targets: ['host.docker.internal:3007']
+    scrape_interval: 15s
+    metrics_path: '/api/metrics'
+    honor_labels: true
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
+        replacement: 'flowforge-web'
+
+  # ──────────────────────────────────────────────────────────────────
+  # Prometheus Self-Monitoring
+  # ──────────────────────────────────────────────────────────────────
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+    scrape_interval: 30s
+
+  # ──────────────────────────────────────────────────────────────────
+  # Jaeger Metrics (Optional)
+  # ──────────────────────────────────────────────────────────────────
+  # Jaeger internal metrics for monitoring trace ingestion
+  - job_name: 'jaeger'
+    static_configs:
+      - targets: ['jaeger:14269']
+    scrape_interval: 30s
+    metrics_path: '/metrics'
+
+  # ──────────────────────────────────────────────────────────────────
+  # OTEL Collector Metrics (Optional - when using collector profile)
+  # ──────────────────────────────────────────────────────────────────
+  - job_name: 'otel-collector'
+    static_configs:
+      - targets: ['otel-collector:8888']
+    scrape_interval: 30s
+    metrics_path: '/metrics'
+
+# Example alert rules (uncomment and customize as needed)
+# groups:
+#   - name: flowforge_alerts
+#     interval: 30s
+#     rules:
+#       # Workflow Error Rate
+#       - alert: HighWorkflowErrorRate
+#         expr: |
+#           (
+#             sum(rate(flowforge_api_workflow_executions_total{status="error"}[5m]))
+#             /
+#             sum(rate(flowforge_api_workflow_executions_total[5m]))
+#           ) * 100 > 5
+#         for: 5m
+#         labels:
+#           severity: warning
+#         annotations:
+#           summary: "High workflow error rate detected"
+#           description: "Workflow error rate is {{ $value | humanizePercentage }}"
+#
+#       # Slow Workflows
+#       - alert: SlowWorkflowExecution
+#         expr: |
+#           histogram_quantile(0.95,
+#             sum(rate(flowforge_api_workflow_execution_duration_seconds_bucket[5m])) by (le)
+#           ) > 30
+#         for: 10m
+#         labels:
+#           severity: warning
+#         annotations:
+#           summary: "Slow workflow execution detected"
+#           description: "P95 workflow duration is {{ $value }}s (threshold: 30s)"
+#
+#       # HTTP 5xx Errors
+#       - alert: HighHTTPErrorRate
+#         expr: |
+#           (
+#             sum(rate(flowforge_api_http_requests_total{status_code=~"5.."}[5m]))
+#             /
+#             sum(rate(flowforge_api_http_requests_total[5m]))
+#           ) * 100 > 1
+#         for: 5m
+#         labels:
+#           severity: critical
+#         annotations:
+#           summary: "High HTTP 5xx error rate"
+#           description: "HTTP 5xx error rate is {{ $value | humanizePercentage }}"
+#
+#       # API Instance Down
+#       - alert: FlowForgeAPIDown
+#         expr: up{job="flowforge-api-otel"} == 0
+#         for: 1m
+#         labels:
+#           severity: critical
+#         annotations:
+#           summary: "FlowForge API is down"
+#           description: "FlowForge API has been down for more than 1 minute"

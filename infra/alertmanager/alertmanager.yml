@@ -1,0 +1,247 @@
+# Alertmanager Configuration for FlowForge
+# Routes alerts to different notification channels based on severity
+
+global:
+  # How long to wait before sending a notification again if it has already
+  # been sent successfully for an alert (default: 4h)
+  resolve_timeout: 5m
+
+  # Slack webhook URL (set via environment variable)
+  # SLACK_WEBHOOK_URL: 'https://hooks.example.com/services/YOUR/WEBHOOK/URL'
+  slack_api_url: '${SLACK_WEBHOOK_URL}'
+
+# Templates for custom notification messages
+templates:
+  - '/etc/alertmanager/templates/*.tmpl'
+
+# The root route on which each incoming alert enters
+route:
+  # The labels by which incoming alerts are grouped together
+  group_by: ['alertname', 'severity', 'component']
+
+  # When a new group of alerts is created by an incoming alert, wait at
+  # least 'group_wait' to send the initial notification
+  group_wait: 10s
+
+  # When the first notification was sent, wait 'group_interval' to send a batch
+  # of new alerts that started firing for that group
+  group_interval: 5m
+
+  # If an alert has successfully been sent, wait 'repeat_interval' to
+  # resend them
+  repeat_interval: 12h
+
+  # Default receiver (catch-all)
+  receiver: 'slack-general'
+
+  # Child routes (more specific routes override defaults)
+  routes:
+    # Critical alerts go to PagerDuty and Slack
+    - match:
+        severity: critical
+      receiver: 'pagerduty-critical'
+      continue: true  # Also send to other matching routes
+      group_wait: 10s
+      group_interval: 1m
+      repeat_interval: 4h
+
+    # Critical alerts also go to Slack #incidents channel
+    - match:
+        severity: critical
+      receiver: 'slack-incidents'
+      group_wait: 10s
+      repeat_interval: 4h
+
+    # Warning alerts go to Slack #alerts channel
+    - match:
+        severity: warning
+      receiver: 'slack-alerts'
+      group_wait: 30s
+      group_interval: 5m
+      repeat_interval: 12h
+
+    # Database alerts go to database team
+    - match:
+        component: database
+      receiver: 'slack-database-team'
+      group_wait: 1m
+      repeat_interval: 12h
+
+    # LLM/AI alerts go to AI team
+    - match_re:
+        component: (llm|agent)
+      receiver: 'slack-ai-team'
+      group_wait: 1m
+      repeat_interval: 12h
+
+    # Business metrics alerts (non-critical)
+    - match:
+        team: product
+      receiver: 'slack-product-team'
+      group_wait: 5m
+      repeat_interval: 24h
+
+# Inhibition rules allow to mute a set of alerts given that another alert is firing
+inhibit_rules:
+  # If API is down, don't alert on high error rates (they're expected)
+  - source_match:
+      alertname: 'FlowForgeAPIDown'
+    target_match_re:
+      alertname: '(HighWorkflowErrorRate|HighAgentErrorRate|HighHTTPErrorRate|DatabaseErrors)'
+    equal: ['instance']
+
+  # If there are workflow errors, don't alert on slow workflows (might be related)
+  - source_match:
+      alertname: 'HighWorkflowErrorRate'
+      severity: 'critical'
+    target_match:
+      alertname: 'SlowWorkflowExecution'
+      severity: 'warning'
+
+# Receivers configure notification integrations
+receivers:
+  # ──────────────────────────────────────────────────────────────────
+  # Slack Receivers
+  # ──────────────────────────────────────────────────────────────────
+  - name: 'slack-general'
+    slack_configs:
+      - channel: '#alerts'
+        username: 'FlowForge Alertmanager'
+        icon_emoji: ':warning:'
+        title: '{{ .GroupLabels.alertname }}'
+        text: |
+          {{ range .Alerts }}
+          *Alert:* {{ .Labels.alertname }}
+          *Severity:* {{ .Labels.severity }}
+          *Component:* {{ .Labels.component }}
+          *Summary:* {{ .Annotations.summary }}
+          *Description:* {{ .Annotations.description }}
+          {{ if .Annotations.runbook_url }}*Runbook:* {{ .Annotations.runbook_url }}{{ end }}
+          {{ if .Annotations.dashboard_url }}*Dashboard:* {{ .Annotations.dashboard_url }}{{ end }}
+          {{ end }}
+        send_resolved: true
+
+  - name: 'slack-incidents'
+    slack_configs:
+      - channel: '#incidents'
+        username: 'FlowForge Alertmanager'
+        icon_emoji: ':rotating_light:'
+        color: 'danger'
+        title: ':rotating_light: CRITICAL ALERT :rotating_light:'
+        text: |
+          {{ range .Alerts }}
+          *Alert:* {{ .Labels.alertname }}
+          *Component:* {{ .Labels.component }}
+          *Team:* {{ .Labels.team }}
+          *Summary:* {{ .Annotations.summary }}
+          *Description:* {{ .Annotations.description }}
+          *Runbook:* {{ .Annotations.runbook_url }}
+          {{ if .Annotations.dashboard_url }}*Dashboard:* {{ .Annotations.dashboard_url }}{{ end }}
+          {{ end }}
+        send_resolved: true
+
+  - name: 'slack-alerts'
+    slack_configs:
+      - channel: '#alerts'
+        username: 'FlowForge Alertmanager'
+        icon_emoji: ':warning:'
+        color: 'warning'
+        title: 'Warning: {{ .GroupLabels.alertname }}'
+        text: |
+          {{ range .Alerts }}
+          *Summary:* {{ .Annotations.summary }}
+          *Description:* {{ .Annotations.description }}
+          {{ if .Annotations.runbook_url }}*Runbook:* {{ .Annotations.runbook_url }}{{ end }}
+          {{ end }}
+        send_resolved: true
+
+  - name: 'slack-database-team'
+    slack_configs:
+      - channel: '#team-database'
+        username: 'FlowForge Alertmanager'
+        icon_emoji: ':database:'
+        title: 'Database Alert: {{ .GroupLabels.alertname }}'
+        text: |
+          {{ range .Alerts }}
+          *Alert:* {{ .Labels.alertname }}
+          *Severity:* {{ .Labels.severity }}
+          *Description:* {{ .Annotations.description }}
+          *Runbook:* {{ .Annotations.runbook_url }}
+          {{ end }}
+        send_resolved: true
+
+  - name: 'slack-ai-team'
+    slack_configs:
+      - channel: '#team-ai'
+        username: 'FlowForge Alertmanager'
+        icon_emoji: ':robot_face:'
+        title: 'AI System Alert: {{ .GroupLabels.alertname }}'
+        text: |
+          {{ range .Alerts }}
+          *Alert:* {{ .Labels.alertname }}
+          *Severity:* {{ .Labels.severity }}
+          *Description:* {{ .Annotations.description }}
+          *Runbook:* {{ .Annotations.runbook_url }}
+          {{ end }}
+        send_resolved: true
+
+  - name: 'slack-product-team'
+    slack_configs:
+      - channel: '#team-product'
+        username: 'FlowForge Alertmanager'
+        icon_emoji: ':chart_with_upwards_trend:'
+        title: 'Business Metrics Alert: {{ .GroupLabels.alertname }}'
+        text: |
+          {{ range .Alerts }}
+          *Alert:* {{ .Labels.alertname }}
+          *Description:* {{ .Annotations.description }}
+          {{ end }}
+        send_resolved: true
+
+  # ──────────────────────────────────────────────────────────────────
+  # PagerDuty Receiver
+  # ──────────────────────────────────────────────────────────────────
+  - name: 'pagerduty-critical'
+    pagerduty_configs:
+      - service_key: '${PAGERDUTY_SERVICE_KEY}'
+        description: '{{ .GroupLabels.alertname }}: {{ .Annotations.summary }}'
+        details:
+          firing: '{{ .Alerts.Firing | len }}'
+          resolved: '{{ .Alerts.Resolved | len }}'
+          severity: '{{ .GroupLabels.severity }}'
+          component: '{{ .GroupLabels.component }}'
+          team: '{{ .GroupLabels.team }}'
+          description: '{{ .CommonAnnotations.description }}'
+          runbook_url: '{{ .CommonAnnotations.runbook_url }}'
+        client: 'FlowForge Alertmanager'
+        client_url: 'http://localhost:9093'
+
+  # ──────────────────────────────────────────────────────────────────
+  # Email Receiver (Optional)
+  # ──────────────────────────────────────────────────────────────────
+  # Uncomment and configure for email notifications
+  # - name: 'email-oncall'
+  #   email_configs:
+  #     - to: 'oncall@example.com'
+  #       from: 'alertmanager@flowforge.example.com'
+  #       smarthost: 'smtp.gmail.com:587'
+  #       auth_username: '${SMTP_USERNAME}'
+  #       auth_password: '${SMTP_PASSWORD}'
+  #       headers:
+  #         subject: 'FlowForge Alert: {{ .GroupLabels.alertname }}'
+  #       html: |
+  #         <h2>{{ .GroupLabels.alertname }}</h2>
+  #         {{ range .Alerts }}
+  #         <p><strong>{{ .Annotations.summary }}</strong></p>
+  #         <p>{{ .Annotations.description }}</p>
+  #         <p><a href="{{ .Annotations.runbook_url }}">Runbook</a></p>
+  #         {{ end }}
+
+  # ──────────────────────────────────────────────────────────────────
+  # Webhook Receiver (Optional)
+  # ──────────────────────────────────────────────────────────────────
+  # For custom integrations (Discord, Microsoft Teams, etc.)
+  # - name: 'webhook-custom'
+  #   webhook_configs:
+  #     - url: 'http://your-webhook-endpoint.com/alerts'
+  #       send_resolved: true

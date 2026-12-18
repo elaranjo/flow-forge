@@ -1,0 +1,15 @@
+limit.maxIDLength:
+  - value: 255
+    constraints: {}
+system.forceSearchAttributesCacheRefreshOnRead:
+  - value: true
+    constraints: {}
+system.enableNexus:
+  - value: false
+    constraints: {}
+frontend.WorkerHeartbeatsEnabled:
+  - value: true
+    constraints: {}
+frontend.ListWorkersEnabled:
+  - value: true
+    constraints: {}

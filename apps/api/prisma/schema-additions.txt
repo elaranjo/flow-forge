@@ -1,0 +1,66 @@
+// Add these models to the end of schema.prisma (before the last closing brace)
+
+// Enterprise Features: Audit Logs
+model AuditLog {
+  id          String   @id @default(cuid())
+  tenantId    String
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  
+  action      String
+  entityType  String
+  entityId    String?
+  
+  metadata    Json?
+  ipAddress   String?
+  userAgent   String?
+  
+  timestamp   DateTime @default(now())
+  
+  @@index([tenantId])
+  @@index([userId])
+  @@index([timestamp])
+  @@index([action])
+  @@index([entityType])
+  @@index([tenantId, timestamp])
+}
+
+// Enterprise Features: Resource-level Permissions
+model ResourcePermission {
+  id           String    @id @default(cuid())
+  tenantId     String
+  tenant       Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  resourceType String
+  resourceId   String
+  
+  userId       String?
+  user         User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userGroupId  String?
+  userGroup    UserGroup? @relation(fields: [userGroupId], references: [id], onDelete: Cascade)
+  
+  permission   String
+  
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  
+  @@index([tenantId])
+  @@index([resourceType, resourceId])
+  @@index([userId])
+  @@index([userGroupId])
+  @@unique([tenantId, resourceType, resourceId, userId, permission])
+}
+
+// Add these relations to existing models:
+
+// In Tenant model, add:
+//   auditLogs           AuditLog[]
+//   resourcePermissions ResourcePermission[]
+
+// In User model, add:
+//   auditLogs           AuditLog[]
+//   resourcePermissions ResourcePermission[]
+
+// In UserGroup model, add:
+//   resourcePermissions ResourcePermission[]

@@ -1,0 +1,76 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "noImplicitAny": false,
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "types": [
+      "node",
+      "@types/react",
+      "@types/react-dom"
+    ],
+    "paths": {
+      "@/*": [
+        "./*"
+      ],
+      "@flowforge/ui": [
+        "../../packages/ui/index.ts"
+      ],
+      "@flowforge/ui/*": [
+        "../../packages/ui/*"
+      ],
+      "@flowforge/sdk": [
+        "../../packages/sdk/src/index.ts"
+      ],
+      "@flowforge/types": [
+        "../../packages/types/index.ts"
+      ],
+      "@flowforge/messaging": [
+        "../../packages/messaging/src/index.ts"
+      ],
+      "@flowforge/messaging/*": [
+        "../../packages/messaging/src/*"
+      ],
+      "@flowforge/api": [
+        "../api/src"
+      ],
+      "@flowforge/api/*": [
+        "../api/src/*"
+      ],
+      "@prisma/client": [
+        "../api/generated-prisma-client"
+      ]
+    },
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
+    "allowJs": true,
+    "noEmit": true,
+    "incremental": true,
+    "isolatedModules": true,
+    "jsx": "preserve",
+    "moduleResolution": "bundler",
+    "preserveSymlinks": true
+  },
+  "include": [
+    "**/*.ts",
+    "**/*.tsx",
+    "next-env.d.ts",
+    ".next/types/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "src",
+    "**/*.spec.ts",
+    "**/*.test.ts"
+  ]
+}

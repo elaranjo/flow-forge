@@ -1,0 +1,180 @@
+name: quality-performance
+
+on:
+  workflow_call:
+  pull_request:
+    branches:
+      - main
+      - staging
+    paths:
+      - "apps/**"
+      - "packages/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "turbo.json"
+      - ".nvmrc"
+      - ".dockerignore"
+      - "infra/**"
+      - "scripts/**"
+      - ".github/workflows/quality-performance.yml"
+      - ".github/workflows/deploy-gcp-staging.yml"
+  push:
+    branches:
+      - main
+      - staging
+    paths:
+      - "apps/**"
+      - "packages/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "turbo.json"
+      - ".nvmrc"
+      - ".dockerignore"
+      - "infra/**"
+      - "scripts/**"
+      - ".github/workflows/quality-performance.yml"
+      - ".github/workflows/deploy-gcp-staging.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-performance-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_DB: flowforge
+          POSTGRES_USER: flowforge
+          POSTGRES_PASSWORD: flowforge-ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U flowforge -d flowforge"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      CI: true
+      DATABASE_URL: postgresql://postgres@localhost:5432/flowforge?schema=public
+      NEXT_PUBLIC_API_URL: http://localhost:3006
+      API_URL: http://localhost:3006
+      APP_URL: http://localhost:3007
+      NEXTAUTH_URL: http://localhost:3007
+      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_placeholder
+      GOOGLE_CLIENT_ID: google_client_id_placeholder
+      GOOGLE_CLIENT_SECRET: google_client_secret_placeholder
+      NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: pk_test_placeholder
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.0.0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Validate Prisma schema and generate client
+        run: |
+          pnpm --filter @flowforge/api exec prisma validate
+          pnpm db:generate
+
+      - name: Check expand/contract compatibility of readiness migrations
+        run: pnpm verify:expand-contract
+
+      - name: Verify quality-to-GCP workflow gates
+        run: pnpm verify:gcp-workflow-gate
+
+      - name: Verify GCP migration failure blocks API/Web candidates
+        run: pnpm verify:gcp-migration-failure-gate
+
+      - name: Apply Prisma migrations to a clean database
+        run: pnpm --filter @flowforge/api exec prisma migrate deploy
+
+      - name: Run lint
+        run: pnpm lint
+
+      - name: Run typecheck
+        run: pnpm typecheck
+
+      - name: Run tests
+        run: pnpm test
+
+      - name: Run build
+        run: pnpm build
+
+      - name: Run dependency audit
+        run: pnpm monitor:quality:security
+
+  performance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    needs: quality
+    env:
+      CI: true
+      NEXT_PUBLIC_API_URL: http://localhost:3006
+      API_URL: http://localhost:3006
+      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_placeholder
+      GOOGLE_CLIENT_ID: google_client_id_placeholder
+      GOOGLE_CLIENT_SECRET: google_client_secret_placeholder
+      APP_URL: http://localhost:3007
+      NEXTAUTH_URL: http://localhost:3007
+      NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: pk_test_placeholder
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.0.0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Analyze web bundle
+        run: pnpm monitor:perf:web
+
+      - name: Analyze site bundle
+        run: pnpm monitor:perf:site
+
+      - name: Upload web bundle analysis
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-bundle-analysis
+          path: apps/web/.next/analyze
+          if-no-files-found: warn
+
+      - name: Upload site bundle analysis
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-bundle-analysis
+          path: apps/site/dist/stats.html
+          if-no-files-found: warn

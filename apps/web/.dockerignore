@@ -1,0 +1,15 @@
+node_modules
+.next
+.env
+.env.*
+!.env.example
+*.log
+coverage
+.turbo
+.DS_Store
+*.swp
+*.swo
+.git
+.github
+README.md
+docs

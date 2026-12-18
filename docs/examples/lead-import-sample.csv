@@ -1,0 +1,5 @@
+Name,Email,Company,Status,Score
+Ana Costa,ana.costa@local.flowforge.test,Acme Equipamentos,NEW,0
+Local Sandbox Lead, LEAD@local.flowforge.test ,FlowForge Local,IN_PROGRESS,15
+Bruno Lima,bruno.lima@local.flowforge.test,Oficina do Vale,NEW,20
+,invalid-email,Empresa sem nome,UNKNOWN,-1
